@@ -87,6 +87,8 @@ public class PlayUpdateControllerTest {
         controller.onResume();
         controller.showAboutUpdate(target, "3.7.2", () -> listingOpens[0]++);
         AlertDialog offered = currentDialog();
+        assertTrue(hasLabel(offered.getWindow().getDecorView(),
+                activity.getString(R.string.app_update_new_version, "3.7.2")));
         assertEquals(List.of(activity.getString(R.string.app_update_now),
                 activity.getString(R.string.app_update_later)), labels(offered));
         tick();

@@ -160,9 +160,9 @@ public final class PlayUpdateController implements UpdateHandle {
         UpdateRuntime.Snapshot s=runtime.snapshot();
         int target=aboutTarget==0 && statusTitle==null && s!=null ? s.info.availableVersionCode() : 0;
         if (aboutTarget==0 && statusTitle==null && target<=0) return;
-        String versionLabel=target>0
-                ? activity.getString(R.string.app_update_new_version, PlayVersionName.fromOffer(target))
-                : aboutVersion;
+        String offeredVersion = target > 0 ? PlayVersionName.fromOffer(target) : aboutVersion;
+        String versionLabel = offeredVersion == null ? null
+                : activity.getString(R.string.app_update_new_version, offeredVersion);
         boolean dark=(activity.getResources().getConfiguration().uiMode&0x30)==0x20;
         int foreground=dark?0xfff7f5fc:0xff25252c, muted=dark?0xffc7c1ce:0xff77747f;
         LinearLayout root=new LinearLayout(activity);root.setOrientation(LinearLayout.VERTICAL);root.setPadding(dp(24),dp(20),dp(24),dp(10));

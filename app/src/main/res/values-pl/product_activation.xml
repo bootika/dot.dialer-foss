@@ -1,0 +1,4 @@
+<resources>
+    <string name="product_activation_title">Statystyki aktywacji</string>
+    <string name="product_activation_explanation">Udostępnia dni konfiguracji i udanego użycia z losowym identyfikatorem, aby mierzyć powroty.</string>
+</resources>

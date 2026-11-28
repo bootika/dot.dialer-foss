@@ -1,0 +1,4 @@
+<resources>
+    <string name="product_activation_title">Aktivierungsstatistik</string>
+    <string name="product_activation_explanation">Teilt Einrichtungs- und Nutzungstage mit einer zufälligen ID, um die Wiederkehr zu messen.</string>
+</resources>

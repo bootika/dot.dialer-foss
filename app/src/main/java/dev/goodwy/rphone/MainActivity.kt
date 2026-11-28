@@ -724,6 +724,8 @@ class MainActivity : FragmentActivity() {
     override fun onResume() {
         super.onResume()
         appUpdates.onResume()
+        io.github.bootika.dotdialer.observability.ProductStatistics.get(this, prefs)
+            .observeActivation(isAlreadyDefaultDialer(this))
         if (BuildConfig.TEST_DISTRIBUTION) dev.goodwy.rphone.recordings.CaptureSetupNotifications.check(applicationContext)
         defaultDialerRevision++
         AppDiagnostics.record(DiagnosticEvent.ActivityLifecycle(ActivityStage.RESUMED))

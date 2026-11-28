@@ -1,0 +1,4 @@
+<resources>
+    <string name="product_activation_title">Activation statistics</string>
+    <string name="product_activation_explanation">Share setup and successful-use dates with a random ID to measure whether people return.</string>
+</resources>

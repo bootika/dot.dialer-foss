@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONArray
 import org.json.JSONObject
+import ro.dotdesign.activation.ActivationReporter
 
 /** No contact/call parameters are accepted here. Pseudonyms rotate every UTC day. */
 class ProductStatistics internal constructor(context: Context, private val prefs: PreferenceManager,
@@ -44,11 +45,43 @@ class ProductStatistics internal constructor(context: Context, private val prefs
                 if (!allowed()) mutex.withLock {
                     queued?.cancel(); queued=null; file.delete(); lastSentDay=""; lastSentAction=0; dirty=false
                     ConnectedCallStatisticsJob.cancel(app)
+                    revokeActivation()
                 }
             }
         }
     }
     private fun allowed() = automaticGate && BuildConfig.FLAVOR == "gplay" && ReportingMode.parse(prefs.getString(AppTelemetry.REPORTING_KEY,null)) == ReportingMode.Automatic
+    private fun activationEligible() =
+        BuildConfig.FLAVOR == "gplay" && app.packageName == "ro.dotdesign.dotdialer" && !BuildConfig.DEBUG &&
+            app.getSystemService(android.os.UserManager::class.java)?.isUserUnlocked == true
+
+    private val activationConsent by lazy { app.getSharedPreferences("product_activation_consent", Context.MODE_PRIVATE) }
+    @Volatile private var activationConsentAvailable = true
+
+    fun activationConsentEnabled() =
+        activationEligible() && activationConsentAvailable && activationConsent.getBoolean("enabled", false)
+
+    @android.annotation.SuppressLint("UseKtx", "ApplySharedPref")
+    fun setActivationConsent(enabled: Boolean, configured: Boolean): Boolean {
+        if (!activationEligible()) return false
+        val saved = activationConsent.edit().putBoolean("enabled", enabled).commit()
+        activationConsentAvailable = saved
+        if (enabled && saved) observeActivation(configured) else revokeActivation()
+        return saved
+    }
+
+    private fun activation() = ActivationReporter.get(
+        app, "https://dialer.dotdesign.ro/api/v1/product-activation", BuildConfig.TEST_DISTRIBUTION
+    ) { allowed() && activationConsentEnabled() }
+
+    fun observeActivation(configured: Boolean, success: Boolean = false) {
+        if (activationEligible()) activation().observe(configured, success)
+    }
+
+    fun revokeActivation() {
+        if (activationEligible()) activation().revoke()
+    }
+
     fun homeVisible() = update(null)
     fun record(event: Event) = update(event)
     enum class Event(val key: String) { Favorite("favorites"), Swipe("swipes"), Dialpad("dialpad"), ConnectedCall("calls") }

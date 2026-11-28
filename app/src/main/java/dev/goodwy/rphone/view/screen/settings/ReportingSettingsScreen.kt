@@ -17,6 +17,10 @@ import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.toast
+import dev.goodwy.rphone.controller.util.isAlreadyDefaultDialer
+import io.github.bootika.dotdialer.observability.ProductStatistics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import io.github.bootika.dotdialer.observability.AppTelemetry
 import io.github.bootika.dotdialer.observability.ReportingMode
 import kotlinx.coroutines.CancellationException
@@ -32,6 +36,9 @@ fun ReportingSettingsScreen(navigator: DestinationsNavigator) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val failure = stringResource(R.string.diagnostic_mode_save_failed)
+    val statistics = remember(context, prefs) { ProductStatistics.get(context, prefs) }
+    var activationConsent by remember(statistics) { mutableStateOf(statistics.activationConsentEnabled()) }
+    var savingActivation by remember { mutableStateOf(false) }
     Scaffold(containerColor = MaterialTheme.colorScheme.surface,
         topBar = { DotSettingsTopBar(stringResource(R.string.settings_reporting), navigator::navigateUp) }) { padding ->
         LazyColumn(state = rememberSettingsListState(), modifier = Modifier.fillMaxSize().padding(padding),
@@ -53,8 +60,33 @@ fun ReportingSettingsScreen(navigator: DestinationsNavigator) {
                         } })
                     Text(stringResource(R.string.diagnostic_reporting_explanation), Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodySmall)
-                    if (BuildConfig.FLAVOR == "gplay") Text(stringResource(R.string.product_stats_description),
-                        Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+                    if (BuildConfig.FLAVOR == "gplay") {
+                        Text(stringResource(R.string.product_stats_description),
+                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
+                        if (!BuildConfig.DEBUG) {
+                            DotSettingsSwitchRow(
+                                stringResource(R.string.product_activation_title),
+                                stringResource(R.string.product_activation_explanation),
+                                checked = activationConsent,
+                                enabled = !savingActivation && (activationConsent || mode == ReportingMode.Automatic),
+                                onCheckedChange = { enabled ->
+                                    savingActivation = true
+                                    scope.launch {
+                                        try {
+                                            val configured = isAlreadyDefaultDialer(context)
+                                            val saved = withContext(Dispatchers.IO) {
+                                                statistics.setActivationConsent(enabled, configured)
+                                            }
+                                            activationConsent = statistics.activationConsentEnabled()
+                                            if (!saved) context.toast(failure)
+                                        } finally {
+                                            savingActivation = false
+                                        }
+                                    }
+                                }
+                            )
+                        }
+                    }
                 }
             }
         }

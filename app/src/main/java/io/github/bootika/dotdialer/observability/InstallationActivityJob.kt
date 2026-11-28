@@ -15,13 +15,13 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.koin.android.ext.android.inject
 
-class ConnectedCallStatisticsJob : JobService() {
+class InstallationActivityJob : JobService() {
     private val preferences: PreferenceManager by inject()
     private var work: Job? = null
 
     override fun onStartJob(params: JobParameters): Boolean {
         work = CoroutineScope(Dispatchers.IO).launch {
-            val retry = ProductStatistics.get(this@ConnectedCallStatisticsJob, preferences).retryConnectedCalls()
+            val retry = ProductStatistics.get(this@InstallationActivityJob, preferences).retryPendingActivity()
             withContext(Dispatchers.Main) { jobFinished(params, retry) }
         }
         return true
@@ -43,7 +43,7 @@ class ConnectedCallStatisticsJob : JobService() {
         private const val RETRY_DELAY_MILLIS = 30_000L
 
         fun schedule(context: Context): Boolean {
-            val job = JobInfo.Builder(JOB_ID, ComponentName(context, ConnectedCallStatisticsJob::class.java))
+            val job = JobInfo.Builder(JOB_ID, ComponentName(context, InstallationActivityJob::class.java))
                 .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
                 .setMinimumLatency(RETRY_DELAY_MILLIS)
                 .setBackoffCriteria(RETRY_DELAY_MILLIS, JobInfo.BACKOFF_POLICY_EXPONENTIAL)
@@ -52,7 +52,7 @@ class ConnectedCallStatisticsJob : JobService() {
             val scheduled = runCatching {
                 context.getSystemService(JobScheduler::class.java)?.schedule(job) == JobScheduler.RESULT_SUCCESS
             }.getOrDefault(false)
-            if (!scheduled) Log.w("DotStatistics", "Unable to schedule connected-call statistics retry")
+            if (!scheduled) Log.w("DotStatistics", "Unable to schedule installation activity retry")
             return scheduled
         }
 

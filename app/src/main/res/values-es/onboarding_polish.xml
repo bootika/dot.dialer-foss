@@ -3,7 +3,6 @@
     <string name="welcome_phone">Aplicación de teléfono</string>
     <string name="welcome_reporting">Informes técnicos</string>
     <string name="welcome_reporting_summary">Activos por defecto. Puedes enviarlos solo a petición en Ajustes.</string>
-    <string name="welcome_data_details">¿Qué datos se envían?</string>
     <string name="tour_avatar_short">Toca el avatar para abrir el contacto. Mantenlo pulsado para seleccionar la fila.</string>
     <string name="tour_search_short">Escribe un nombre o número para filtrar contactos y llamadas.</string>
     <string name="tour_favorites_short">Toca para llamar al número elegido. Mantén pulsado para ver opciones.</string>

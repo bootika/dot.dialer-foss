@@ -6,10 +6,10 @@ import android.graphics.Canvas
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
-import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.view.screen.onboarding.EssentialOnboardingPage
 import dev.goodwy.rphone.view.screen.onboarding.MorphingOnboardingScreen
@@ -73,7 +73,7 @@ class EssentialOnboardingRenderingTest {
     }
     @Test
     @Config(qualifiers = "w320dp-h568dp-mdpi")
-    fun compactWelcomeKeepsContinueReachableWhenReportingDetailsExpand() {
+    fun compactWelcomeKeepsContinueReachable() {
         var advances = 0
         rule.setContent {
             CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
@@ -83,17 +83,49 @@ class EssentialOnboardingRenderingTest {
         val next = rule.onNodeWithTag("plan-guide-next")
         next.assertIsDisplayed()
         capture("welcome-compact-150")
-        val details = rule.onNodeWithText(rule.activity.getString(R.string.welcome_data_details))
-        details.performScrollTo().performClick()
-        val activity = rule.activity
-        val paragraph = activity.getString(
-            if (BuildConfig.FLAVOR == "gplay") R.string.onboarding_essential_body_gplay else R.string.onboarding_essential_body,
-            activity.getString(R.string.privacy_and_blocking),
-            activity.getString(R.string.settings_reporting),
-        ).substringAfter("\n\n")
-        rule.onNodeWithText(paragraph).assertExists()
         next.assertIsDisplayed().performClick()
         rule.runOnIdle { assertEquals(1, advances) }
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun compactWelcomeAllowsOptingOutBeforeContinuing() {
+        var saved: Boolean? = null
+        var advances = 0
+        rule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(1f, 1.5f)) {
+                DotDialerTheme(systemDark = false) {
+                    EssentialOnboardingPage(
+                        initialActivationChoice = true,
+                        saveActivationChoice = { saved = it; true },
+                        onNext = { advances++ },
+                    )
+                }
+            }
+        }
+        val toggle = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
+        toggle.performScrollTo().assertIsOn()
+        capture("welcome-activation-compact-150")
+        rule.runOnIdle { assertNull(saved) }
+        toggle.performClick().assertIsOff()
+        rule.onNodeWithTag("plan-guide-next").assertIsDisplayed().performClick()
+        rule.runOnIdle {
+            assertEquals(false, saved)
+            assertEquals(1, advances)
+        }
+    }
+
+    @Test fun welcomeShowsActivationAndContinueAtNormalSize() {
+        rule.setContent {
+            DotDialerTheme(systemDark = false) {
+                EssentialOnboardingPage(initialActivationChoice = true, onNext = {})
+            }
+        }
+        rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.ToggleableState))
+            .assertIsDisplayed().assertIsOn()
+        rule.onNodeWithTag("plan-guide-next").assertIsDisplayed()
+        capture("welcome-activation-light-100")
+        rule.onNodeWithText("What data is sent?").assertDoesNotExist()
     }
 
     @Test

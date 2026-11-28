@@ -3,7 +3,7 @@
     <uses-permission android:name="com.android.vending.BILLING" />
     <application>
         <service
-            android:name="io.github.bootika.dotdialer.observability.ConnectedCallStatisticsJob"
+            android:name="io.github.bootika.dotdialer.observability.InstallationActivityJob"
             android:exported="true"
             android:permission="android.permission.BIND_JOB_SERVICE" />
     </application>

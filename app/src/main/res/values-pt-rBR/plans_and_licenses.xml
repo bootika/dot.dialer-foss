@@ -13,5 +13,4 @@
     <string name="plan_monthly_description">Assinatura Pro mensal com renovação automática.</string>
     <string name="plan_yearly_description">Assinatura Pro anual com renovação automática.</string>
     <string name="plan_lifetime_description">Um pagamento para acesso Pro vitalício.</string>
-    <string name="product_stats_description">Os relatórios automáticos incluem estatísticas mínimas: versões app/Android, modelo, idioma, país/operadora SIM, região de números escolhida e totais diários de favoritos, gestos e teclado. Sem contatos, números, histórico de chamadas ou GPS. Sob demanda desativa as estatísticas automáticas.</string>
 </resources>

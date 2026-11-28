@@ -13,5 +13,4 @@
     <string name="plan_monthly_description">Otomatik yenilenen aylık Pro aboneliği.</string>
     <string name="plan_yearly_description">Otomatik yenilenen yıllık Pro aboneliği.</string>
     <string name="plan_lifetime_description">Ömür boyu Pro erişimi için tek ödeme.</string>
-    <string name="product_stats_description">Otomatik raporlar asgari istatistikleri içerir: uygulama/Android sürümleri, model, dil, SIM ülkesi/operatörü, seçilen numara bölgesi ve favori, kaydırma, tuş takımı günlük toplamları. Kişiler, numaralar, arama geçmişi veya GPS yok. Yalnızca istek üzerine otomatik istatistikleri kapatır.</string>
 </resources>

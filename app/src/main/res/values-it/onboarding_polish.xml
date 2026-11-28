@@ -3,7 +3,6 @@
     <string name="welcome_phone">App Telefono</string>
     <string name="welcome_reporting">Segnalazioni tecniche</string>
     <string name="welcome_reporting_summary">Attive per impostazione predefinita. Nelle Impostazioni puoi scegliere l’invio su richiesta.</string>
-    <string name="welcome_data_details">Quali dati vengono inviati?</string>
     <string name="tour_avatar_short">Tocca l’avatar per aprire il contatto. Tieni premuto per selezionare la riga.</string>
     <string name="tour_search_short">Scrivi un nome o un numero per filtrare contatti e chiamate.</string>
     <string name="tour_favorites_short">Tocca per chiamare il numero scelto. Tieni premuto per le opzioni.</string>

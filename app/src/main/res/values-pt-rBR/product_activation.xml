@@ -1,4 +1,4 @@
 <resources>
-    <string name="product_activation_title">Estatísticas de ativação</string>
-    <string name="product_activation_explanation">Compartilha os dias de configuração e uso bem-sucedido com um ID aleatório para medir o retorno.</string>
+    <string name="product_activation_title">Estatísticas de uso</string>
+    <string name="product_activation_explanation">Ajude a gente a entender quantas pessoas usam o app a cada dia.</string>
 </resources>

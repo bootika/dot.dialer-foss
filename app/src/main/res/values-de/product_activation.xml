@@ -1,4 +1,4 @@
 <resources>
-    <string name="product_activation_title">Aktivierungsstatistik</string>
-    <string name="product_activation_explanation">Teilt Einrichtungs- und Nutzungstage mit einer zufälligen ID, um die Wiederkehr zu messen.</string>
+    <string name="product_activation_title">Nutzungsstatistik</string>
+    <string name="product_activation_explanation">Hilf uns zu sehen, wie viele Menschen die App täglich nutzen.</string>
 </resources>

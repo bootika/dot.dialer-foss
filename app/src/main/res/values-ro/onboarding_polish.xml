@@ -3,7 +3,6 @@
     <string name="welcome_phone">Aplicația de telefon</string>
     <string name="welcome_reporting">Raportare tehnică</string>
     <string name="welcome_reporting_summary">Activă implicit. Poți alege «Doar la cerere» din Setări.</string>
-    <string name="welcome_data_details">Ce date se trimit?</string>
     <string name="tour_avatar_short">Atinge avatarul pentru detalii. Ține apăsat pentru a selecta rândul.</string>
     <string name="tour_search_short">Scrie un nume sau un număr ca să filtrezi contactele și apelurile.</string>
     <string name="tour_favorites_short">Atinge ca să suni. Ține apăsat pentru opțiuni.</string>

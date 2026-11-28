@@ -3,7 +3,6 @@
     <string name="welcome_phone">Aplikacja telefonu</string>
     <string name="welcome_reporting">Raporty techniczne</string>
     <string name="welcome_reporting_summary">Domyślnie włączone. W Ustawieniach możesz wybrać raporty na żądanie.</string>
-    <string name="welcome_data_details">Jakie dane są wysyłane?</string>
     <string name="tour_avatar_short">Dotknij awatara, aby otworzyć kontakt. Przytrzymaj, aby zaznaczyć wiersz.</string>
     <string name="tour_search_short">Wpisz nazwę lub numer, aby filtrować kontakty i połączenia.</string>
     <string name="tour_favorites_short">Dotknij, aby zadzwonić na wybrany numer. Przytrzymaj, aby zobaczyć opcje.</string>

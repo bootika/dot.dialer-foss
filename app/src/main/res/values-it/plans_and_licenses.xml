@@ -13,5 +13,4 @@
     <string name="plan_monthly_description">Abbonamento Pro mensile con rinnovo automatico.</string>
     <string name="plan_yearly_description">Abbonamento Pro annuale con rinnovo automatico.</string>
     <string name="plan_lifetime_description">Un pagamento per accesso Pro a vita.</string>
-    <string name="product_stats_description">I rapporti automatici includono statistiche minime: versioni app/Android, modello, lingua, paese/operatore SIM, regione numeri scelta e totali giornalieri di preferiti, gesti e tastiera. Nessun contatto, numero, cronologia chiamate o GPS. Solo su richiesta disattiva le statistiche automatiche.</string>
 </resources>

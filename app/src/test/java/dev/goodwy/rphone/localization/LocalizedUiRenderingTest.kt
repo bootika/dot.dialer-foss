@@ -57,7 +57,7 @@ class LocalizedUiRenderingTest {
     )
 
     @Test
-    fun `compiled resources localize numbers plural counts unknown and setup path in every language`() {
+    fun `compiled resources localize numbers plural counts unknown and activation copy in every language`() {
         for (tag in locales) {
             val context = localized(tag)
             assertEquals("HD Voice", context.getString(R.string.call_voice_quality_hd))
@@ -69,11 +69,9 @@ class LocalizedUiRenderingTest {
             }
             assertTrue(context.getString(R.string.standardize_progress, 42).contains("42%"))
             assertTrue(context.getString(R.string.rating_star, 3).contains("3"))
-            val advanced = context.getString(R.string.advanced_settings)
-            val diagnostics = context.getString(R.string.diagnostics)
-            val intro = context.getString(R.string.onboarding_essential_body, advanced, diagnostics)
-            assertTrue(intro.contains("$advanced → $diagnostics"))
-            assertFalse(intro.contains("%1\$s"))
+            val activationCopy = context.getString(R.string.product_activation_explanation)
+            assertTrue(activationCopy.isNotBlank())
+            if (tag != "en") assertNotEquals(localized("en").getString(R.string.product_activation_explanation), activationCopy)
             if (tag != "en") assertNotEquals("Unknown", context.getString(R.string.label_unknown))
             for (count in listOf(1, 2, 5, 20, 22, 101, 1_000_000)) {
                 val participants = context.resources.getQuantityString(R.plurals.conference_participant_count, count, count)

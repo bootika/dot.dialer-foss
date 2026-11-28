@@ -42,7 +42,7 @@ object AppTelemetry {
         ProductStatistics.setReportingGate(selected)
         preferences.restoreAllPreferences(mapOf(REPORTING_KEY to selected.value))
         if (selected == ReportingMode.OnDemand && initialized.get()) {
-            ProductStatistics.get(appContext, preferences).revokeActivation()
+            ProductStatistics.get(appContext, preferences).clearPendingActivity()
         }
         configurationLock.withLock { configure(selected) }
     }

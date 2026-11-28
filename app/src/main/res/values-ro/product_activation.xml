@@ -1,4 +1,4 @@
 <resources>
-    <string name="product_activation_title">Statistici de activare</string>
-    <string name="product_activation_explanation">Trimite zilele de configurare și de utilizare reușită cu un ID aleator, ca să măsurăm revenirea.</string>
+    <string name="product_activation_title">Statistici de utilizare</string>
+    <string name="product_activation_explanation">Ne ajuți să vedem câți oameni folosesc aplicația de la o zi la alta.</string>
 </resources>

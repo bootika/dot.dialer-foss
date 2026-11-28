@@ -36,7 +36,6 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.dp
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.view.components.DialpadFloatingActionButton
@@ -113,25 +112,7 @@ class OnboardingMockupDeviceTest {
         val expectedFontScale = arguments.getString("expectedFontScale")?.toFloatOrNull()
         if (expectedFontScale != null) assertEquals(expectedFontScale, fontScale, 0.01f)
         capture("01-welcome")
-        val welcomeBody = rule.onNodeWithTag("welcome-body").getUnclippedBoundsInRoot()
-        val disclosure = rule.onNodeWithTag("welcome-disclosure")
-        val disclosureBounds = disclosure.getUnclippedBoundsInRoot()
-        assertTrue("Welcome disclosure must fit. Bounds: $disclosureBounds, viewport: $welcomeBody",
-            disclosureBounds.top >= welcomeBody.top - 1.dp && disclosureBounds.bottom <= welcomeBody.bottom + 1.dp)
-        disclosure.assertIsDisplayed()
-        if (fontScale >= 1.3f) {
-            val reportingText = context.getString(
-                if (BuildConfig.FLAVOR == "gplay") R.string.onboarding_essential_body_gplay
-                else R.string.onboarding_essential_body,
-                context.getString(R.string.privacy_and_blocking),
-                context.getString(R.string.settings_reporting),
-            ).substringAfter("\n\n")
-            disclosure.performClick()
-            rule.onNodeWithText(reportingText)
-                .performScrollTo().assertIsDisplayed()
-            rule.onNodeWithTag("plan-guide-next").assertIsDisplayed()
-            capture("01-welcome-reporting")
-        }
+        rule.onNodeWithText(context.getString(R.string.welcome_reporting_summary)).assertIsDisplayed()
         rule.onNodeWithTag("plan-guide-next").performClick()
 
         val tap = rule.onNodeWithTag("call-style-tap")

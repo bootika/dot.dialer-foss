@@ -5,6 +5,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -14,6 +15,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -23,34 +26,41 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
+import dev.goodwy.rphone.controller.util.toast
 import dev.goodwy.rphone.view.components.DotDialerHandsetIcon
 import dev.goodwy.rphone.view.theme.DotJade
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun EssentialOnboardingPage(onNext: () -> Unit) {
+internal fun EssentialOnboardingPage(
+    initialActivationChoice: Boolean? = null,
+    saveActivationChoice: suspend (Boolean) -> Boolean = { false },
+    onNext: () -> Unit,
+) {
     val colors = MaterialTheme.colorScheme
-    var showDataDetails by rememberSaveable { mutableStateOf(false) }
-    val reportingDetails = stringResource(
-        if (BuildConfig.FLAVOR == "gplay") R.string.onboarding_essential_body_gplay else R.string.onboarding_essential_body,
-        stringResource(R.string.privacy_and_blocking),
-        stringResource(R.string.settings_reporting),
-    ).substringAfter("\n\n")
+    val context = LocalContext.current
+    var activationChoice by rememberSaveable(initialActivationChoice) { mutableStateOf(initialActivationChoice) }
+    var savingActivation by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val saveFailed = stringResource(R.string.diagnostic_mode_save_failed)
     Surface(Modifier.fillMaxSize(), color = colors.background) {
         BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), contentAlignment = Alignment.Center) {
             val compact = maxHeight < 580.dp
@@ -87,29 +97,39 @@ internal fun EssentialOnboardingPage(onNext: () -> Unit) {
                     ) {
                         Column(Modifier.fillMaxWidth().padding(if (dense) 10.dp else 14.dp),
                             verticalArrangement = Arrangement.spacedBy(if (dense) 6.dp else 10.dp)) {
-                            WelcomeInformationRow(DotDialerHandsetIcon, R.string.welcome_phone, R.string.welcome_phone_summary, dense)
+                            WelcomeInformationRow(
+                                DotDialerHandsetIcon, R.string.welcome_phone, R.string.welcome_phone_summary,
+                                dense, primary = true,
+                            )
                             HorizontalDivider(color = colors.outlineVariant)
                             WelcomeInformationRow(
                                 Icons.Rounded.Description, R.string.welcome_reporting, R.string.welcome_reporting_summary, dense,
                             )
-                        }
-                    }
-                    Column(Modifier.fillMaxWidth()) {
-                        TextButton(
-                            onClick = { showDataDetails = !showDataDetails },
-                            modifier = Modifier.testTag("welcome-disclosure"),
-                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                            colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
-                        ) {
-                            Text(stringResource(R.string.welcome_data_details), textDecoration = TextDecoration.Underline)
-                        }
-                        if (showDataDetails) {
-                            Text(reportingDetails, Modifier.padding(horizontal = 8.dp),
-                                style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                            activationChoice?.let { checked ->
+                                HorizontalDivider(color = colors.outlineVariant)
+                                WelcomeActivationChoice(
+                                    checked, !savingActivation, dense,
+                                    onChange = { activationChoice = it },
+                                )
+                            }
                         }
                     }
                 }
-                Button(onClick = onNext, shape = CircleShape, colors = onboardingPrimaryButtonColors(),
+                Button(onClick = {
+                    val choice = activationChoice
+                    if (choice == null) onNext()
+                    else {
+                        savingActivation = true
+                        scope.launch {
+                            try {
+                                val saved = saveActivationChoice(choice)
+                                if (saved) onNext() else context.toast(saveFailed)
+                            } finally {
+                                savingActivation = false
+                            }
+                        }
+                    }
+                }, enabled = !savingActivation, shape = CircleShape, colors = onboardingPrimaryButtonColors(),
                     modifier = Modifier.fillMaxWidth().padding(top = if (dense) 6.dp else 8.dp, bottom = if (dense) 8.dp else 12.dp)
                         .heightIn(min = if (dense) 52.dp else 56.dp)
                         .testTag("plan-guide-next")) {
@@ -126,18 +146,23 @@ private fun WelcomeInformationRow(
     title: Int,
     summary: Int,
     dense: Boolean,
+    primary: Boolean = false,
 ) {
     val colors = MaterialTheme.colorScheme
     val tile: @Composable () -> Unit = {
         Box(
-            Modifier.size(if (dense) 28.dp else 40.dp).background(colors.surfaceContainerHigh, RoundedCornerShape(10.dp)),
+            Modifier.size(40.dp).background(colors.surfaceContainerHigh, RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(if (dense) 17.dp else 22.dp), tint = colors.primary)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = colors.primary)
         }
     }
     val heading: @Composable () -> Unit = {
-        Text(stringResource(title), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(title),
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = if (primary) FontWeight.Bold else FontWeight.SemiBold,
+        )
     }
     val description: @Composable () -> Unit = {
         Text(stringResource(summary),
@@ -146,10 +171,7 @@ private fun WelcomeInformationRow(
     }
     if (dense) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                tile()
-                heading()
-            }
+            heading()
             description()
         }
     } else {
@@ -160,6 +182,51 @@ private fun WelcomeInformationRow(
                 description()
             }
         }
+    }
+}
+
+@Composable
+private fun WelcomeActivationChoice(
+    checked: Boolean,
+    enabled: Boolean,
+    dense: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    val textStyle = if (dense) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium
+    Column(
+        Modifier.fillMaxWidth().toggleable(
+            value = checked,
+            enabled = enabled,
+            role = Role.Switch,
+            onValueChange = onChange,
+        ),
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                stringResource(R.string.product_activation_title),
+                Modifier.weight(1f),
+                style = textStyle,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                enabled = enabled,
+                modifier = Modifier.graphicsLayer {
+                    transformOrigin = TransformOrigin(1f, 0.5f)
+                    scaleX = 0.82f
+                    scaleY = 0.82f
+                },
+            )
+        }
+        Text(
+            stringResource(R.string.product_activation_explanation),
+            style = textStyle,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

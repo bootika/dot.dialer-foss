@@ -13,5 +13,4 @@
     <string name="plan_monthly_description">Monthly Pro subscription. Renews automatically.</string>
     <string name="plan_yearly_description">Annual Pro subscription. Renews automatically.</string>
     <string name="plan_lifetime_description">One payment for lifetime Pro access.</string>
-    <string name="product_stats_description">Automatic reporting also sends minimal technical and usage statistics: app and Android versions, phone model, language, SIM country/operator, selected number region, and daily counts of favorites, swipes and dial pad use. No contacts, phone numbers, call history or GPS. On demand disables automatic statistics.</string>
 </resources>

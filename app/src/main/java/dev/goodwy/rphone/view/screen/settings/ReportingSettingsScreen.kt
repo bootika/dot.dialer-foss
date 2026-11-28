@@ -17,7 +17,6 @@ import dev.goodwy.rphone.BuildConfig
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.controller.util.toast
-import dev.goodwy.rphone.controller.util.isAlreadyDefaultDialer
 import io.github.bootika.dotdialer.observability.ProductStatistics
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -61,8 +60,6 @@ fun ReportingSettingsScreen(navigator: DestinationsNavigator) {
                     Text(stringResource(R.string.diagnostic_reporting_explanation), Modifier.padding(16.dp),
                         style = MaterialTheme.typography.bodySmall)
                     if (BuildConfig.FLAVOR == "gplay") {
-                        Text(stringResource(R.string.product_stats_description),
-                            Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodySmall)
                         if (!BuildConfig.DEBUG) {
                             DotSettingsSwitchRow(
                                 stringResource(R.string.product_activation_title),
@@ -73,9 +70,8 @@ fun ReportingSettingsScreen(navigator: DestinationsNavigator) {
                                     savingActivation = true
                                     scope.launch {
                                         try {
-                                            val configured = isAlreadyDefaultDialer(context)
                                             val saved = withContext(Dispatchers.IO) {
-                                                statistics.setActivationConsent(enabled, configured)
+                                                statistics.setActivationConsent(enabled)
                                             }
                                             activationConsent = statistics.activationConsentEnabled()
                                             if (!saved) context.toast(failure)

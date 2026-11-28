@@ -3,7 +3,6 @@
     <string name="welcome_phone">Telefon uygulaması</string>
     <string name="welcome_reporting">Teknik raporlar</string>
     <string name="welcome_reporting_summary">Varsayılan olarak açık. Ayarlar’dan yalnızca istek üzerine göndermeyi seçebilirsin.</string>
-    <string name="welcome_data_details">Hangi veriler gönderilir?</string>
     <string name="tour_avatar_short">Kişiyi açmak için avatara dokun. Satırı seçmek için basılı tut.</string>
     <string name="tour_search_short">Kişileri ve aramaları filtrelemek için ad veya numara yaz.</string>
     <string name="tour_favorites_short">Seçilen numarayı aramak için dokun. Seçenekler için basılı tut.</string>

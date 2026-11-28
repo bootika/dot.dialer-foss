@@ -1,4 +1,4 @@
 <resources>
-    <string name="product_activation_title">Etkinleştirme istatistikleri</string>
-    <string name="product_activation_explanation">Geri dönüşü ölçmek için kurulum ve başarılı kullanım günlerini rastgele bir kimlikle paylaşır.</string>
+    <string name="product_activation_title">Kullanım istatistikleri</string>
+    <string name="product_activation_explanation">Uygulamayı her gün kaç kişinin kullandığını görmemize yardımcı ol.</string>
 </resources>

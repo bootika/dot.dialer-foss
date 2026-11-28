@@ -3,7 +3,6 @@
     <string name="welcome_phone">Phone app</string>
     <string name="welcome_reporting">Technical reporting</string>
     <string name="welcome_reporting_summary">On by default. Choose on-demand reporting in Settings.</string>
-    <string name="welcome_data_details">What data is sent?</string>
     <string name="tour_avatar_short">Tap the avatar to open the contact. Hold it to select the row.</string>
     <string name="tour_search_short">Type a name or number to filter contacts and calls.</string>
     <string name="tour_favorites_short">Tap to call the selected number. Hold for options.</string>

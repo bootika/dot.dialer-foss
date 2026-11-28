@@ -11,8 +11,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
+import io.github.bootika.dotdialer.observability.ProductStatistics
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.koin.compose.koinInject
 import kotlin.math.cos
 import kotlin.math.sin
@@ -48,7 +52,16 @@ fun MorphingOnboardingScreen(onPlanSettings: (io.github.bootika.dotdialer.core.l
         },onBackAtStart={setupStage=1}, welcomePlan=plans.effective)
         return
     }
-    EssentialOnboardingPage(onNext = { setupStage = 1 })
+    val context = LocalContext.current
+    val statistics = remember(context, prefs) { ProductStatistics.get(context, prefs) }
+    val activationChoice = remember(statistics) { statistics.activationChoiceForWelcome() }
+    EssentialOnboardingPage(
+        initialActivationChoice = activationChoice,
+        saveActivationChoice = { enabled ->
+            withContext(Dispatchers.IO) { statistics.setActivationConsent(enabled) }
+        },
+        onNext = { setupStage = 1 },
+    )
 }
 
 class GearShape(

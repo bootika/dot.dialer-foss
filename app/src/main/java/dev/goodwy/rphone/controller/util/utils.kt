@@ -102,14 +102,9 @@ fun makeCall(
         return
     }
     val extras = Bundle()
-    val supportsActivation = dev.goodwy.rphone.BuildConfig.FLAVOR == "gplay" &&
-        context.packageName == "ro.dotdesign.dotdialer"
-    if (deferredRequestId != null || supportsActivation) {
+    if (deferredRequestId != null) {
         extras.putBundle(TelecomManager.EXTRA_OUTGOING_CALL_EXTRAS, Bundle().apply {
-            if (supportsActivation) putBoolean(dev.goodwy.rphone.controller.APP_PLACED_CALL_EXTRA, true)
-            if (deferredRequestId != null) {
-                putString(dev.goodwy.rphone.controller.DirectCallWindow.REQUEST_EXTRA, deferredRequestId)
-            }
+            putString(dev.goodwy.rphone.controller.DirectCallWindow.REQUEST_EXTRA, deferredRequestId)
         })
     }
 

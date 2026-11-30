@@ -1,5 +1,6 @@
 package dev.goodwy.rphone.controller
 
+import android.Manifest
 import android.app.Application
 import android.content.ContentResolver
 import android.database.ContentObserver
@@ -11,6 +12,7 @@ import dev.goodwy.rphone.modal.`interface`.ICallLogRepository
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import dev.goodwy.rphone.controller.util.PreferenceManager
+import dev.goodwy.rphone.controller.util.SetupPermissions
 import dev.goodwy.rphone.modal.data.CallLogEntry
 import dev.goodwy.rphone.modal.data.CallLogFilter
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
@@ -78,16 +80,18 @@ class CallLogViewModel(
         }
     }
 
+    private val historyAccess = CallLogObserverAccess(
+        canRead = { SetupPermissions.granted(application, Manifest.permission.READ_CALL_LOG) },
+        register = { contentResolver.registerContentObserver(CallLog.Calls.CONTENT_URI, true, callLogObserver) },
+        unregister = { contentResolver.unregisterContentObserver(callLogObserver) },
+        onFailure = { error -> Log.d(TAG, "Call-log observer unavailable: ${error.javaClass.simpleName}") },
+    )
+
     init {
-        contentResolver.registerContentObserver(
-            CallLog.Calls.CONTENT_URI,
-            true,
-            callLogObserver
-        )
-        // Step 1: serve disk cache immediately so UI is instant
         viewModelScope.launch {
+            if (!syncHistoryAccess()) return@launch
             val diskCache = loadFromDisk()
-            if (diskCache.isNotEmpty()) {
+            if (diskCache.isNotEmpty() && syncHistoryAccess()) {
                 val boundedCache = applyCurrentHistoryPolicy(diskCache)
                 cachedLogs = boundedCache
                 _allCallLogs.value = boundedCache
@@ -152,7 +156,9 @@ class CallLogViewModel(
                 CallLogFilter.Rejected -> baseLogs.filter { it.type == CallLog.Calls.REJECTED_TYPE }
                 CallLogFilter.Contacts -> baseLogs.filter { it.contactId != null }
             }
-            _filteredLogs.value = result
+            withContext(Dispatchers.Main.immediate) {
+                if (historyAccess.registered) _filteredLogs.value = result
+            }
         }
     }
 
@@ -165,12 +171,23 @@ class CallLogViewModel(
     }
 
     override fun onCleared() {
+        historyAccess.close()
         super.onCleared()
-        try {
-            contentResolver.unregisterContentObserver(callLogObserver)
-        } catch (e: Exception) {
-            Log.w(TAG, "Call-log observer was already unregistered", e)
-        }
+    }
+
+    private fun syncHistoryAccess(): Boolean {
+        if (historyAccess.update()) return true
+        cachedLogs = emptyList()
+        filterJob?.cancel()
+        _allCallLogs.value = emptyList()
+        _filteredLogs.value = emptyList()
+        _isLoading.value = false
+        return false
+    }
+
+    fun refreshHistoryAccess() {
+        val hadAccess = historyAccess.registered
+        if (syncHistoryAccess() && !hadAccess) fetchLogs(forceRefresh = true)
     }
 
     fun refreshLogs() {
@@ -178,7 +195,7 @@ class CallLogViewModel(
     }
 
     /** Forces a provider query and completes after the refreshed snapshot has been published. */
-    suspend fun refreshLogsAndWait() {
+    suspend fun refreshLogsAndWait() = withContext(Dispatchers.Main.immediate) {
         fetchLogsInternal(forceRefresh = true)
     }
 
@@ -190,19 +207,18 @@ class CallLogViewModel(
         }
     }
 
-    suspend fun loadCompleteCallHistory(): List<CallLogEntry> = callLogRepo.getCompleteCallLogs()
+    suspend fun loadCompleteCallHistory(): List<CallLogEntry> = withContext(Dispatchers.Main.immediate) {
+        if (!syncHistoryAccess()) return@withContext emptyList()
+        val history = callLogRepo.getCompleteCallLogs()
+        if (syncHistoryAccess()) history else emptyList()
+    }
 
     private fun fetchLogs(forceRefresh: Boolean = false) {
-        if (!forceRefresh && cachedLogs.isNotEmpty()) {
-            _allCallLogs.value = cachedLogs
-            return
-        }
-        viewModelScope.launch {
-            fetchLogsInternal(forceRefresh)
-        }
+        viewModelScope.launch { fetchLogsInternal(forceRefresh) }
     }
 
     private suspend fun fetchLogsInternal(forceRefresh: Boolean = true) = fetchMutex.withLock {
+        if (!syncHistoryAccess()) return@withLock
         if (!forceRefresh && cachedLogs.isNotEmpty()) {
             _allCallLogs.value = cachedLogs
             return@withLock
@@ -210,14 +226,15 @@ class CallLogViewModel(
         try {
             val individual = showsAllCalls()
             val result = callLogRepo.getCallLogs()
-            if (individual != showsAllCalls()) return@withLock
+            if (!syncHistoryAccess() || individual != showsAllCalls()) return@withLock
             // Only push an update to the UI if the data actually changed.
             // This prevents a visible "refresh flicker" when the disk cache
             // and the freshly-fetched data are identical (the common case on
             // every app open after the first one).
             val changed = callLogSnapshotsDiffer(cachedLogs, result)
-            cachedLogs = result
             saveToDisk(result, individual)
+            if (!syncHistoryAccess() || individual != showsAllCalls()) return@withLock
+            cachedLogs = result
             if (changed) {
                 _allCallLogs.value = result
             }

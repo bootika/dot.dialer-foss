@@ -138,11 +138,12 @@ fun ContactDetailsScreen(
     val context = LocalContext.current
     val contactsViewModel: ContactsViewModel = koinActivityViewModel()
     val contactRevision by contactsViewModel.contactRevision.collectAsStateWithLifecycle()
+    val callLogViewModel: CallLogViewModel = koinActivityViewModel()
     var resumeRevision by remember { mutableIntStateOf(0) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         resumeRevision++
+        callLogViewModel.refreshHistoryAccess()
     }
-    val callLogViewModel: CallLogViewModel = koinActivityViewModel()
 
     val allLogs by callLogViewModel.allCallLogs.collectAsStateWithLifecycle()
     val availableAccounts = contactsViewModel.availableAccounts.collectAsStateWithLifecycle().value

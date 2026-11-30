@@ -176,6 +176,9 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
     val statistics = remember(context, prefs) { io.github.bootika.dotdialer.observability.ProductStatistics.get(context, prefs) }
     val contactsViewModel: ContactsViewModel = koinActivityViewModel()
     val callLogViewModel: CallLogViewModel = koinActivityViewModel()
+    androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
+        callLogViewModel.refreshHistoryAccess()
+    }
     val settingsVersion by prefs.settingsChanged.collectAsStateWithLifecycle()
     val showAllRecentCalls = remember(settingsVersion) {
         prefs.getBoolean(PreferenceManager.KEY_SHOW_ALL_RECENT_CALLS, false)

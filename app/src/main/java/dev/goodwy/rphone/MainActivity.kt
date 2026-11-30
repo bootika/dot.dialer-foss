@@ -679,18 +679,14 @@ class MainActivity : FragmentActivity() {
                                 }
                             }
 
-                            LaunchedEffect(defaultDialerRevision) {
-                                if ((!defaultRoleHeld || !dev.goodwy.rphone.controller.util.SetupPermissions.coreGranted(this@MainActivity)) &&
-                                    navController.currentBackStackEntry?.destination?.route != DefaultDialerScreenDestination.route) {
-                                    navController.navigate(DefaultDialerScreenDestination.route) {
-                                        popUpTo(ContactScreenDestination.route) {
-                                            inclusive = true
-                                        }
-                                    }
+                            val setupEntry by navController.currentBackStackEntryAsState()
+                            LaunchedEffect(defaultDialerRevision, setupEntry) {
+                                if (!defaultRoleHeld || !dev.goodwy.rphone.controller.util.SetupPermissions.coreGranted(this@MainActivity)) {
+                                    dev.goodwy.rphone.controller.navigateToDialerSetupWhenReady(navController)
                                 }
                             }
 
-                            val intentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+                            val intentRoute = setupEntry?.destination?.route
                             LaunchedEffect(intentState, intentRoute, defaultDialerRevision) {
                                 if (intentRoute != null && intentRoute != DefaultDialerScreenDestination.route &&
                                     defaultRoleHeld && dev.goodwy.rphone.controller.util.SetupPermissions.coreGranted(this@MainActivity)) {

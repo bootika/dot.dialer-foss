@@ -1,4 +1,4 @@
 <resources>
     <string name="product_activation_title">Usage statistics</string>
-    <string name="product_activation_explanation">Help us see how many people use the app each day.</string>
+    <string name="product_activation_explanation">Help us see how many people use the app each day. We also use device and SIM details to understand where the app is used. We do not count your calls.</string>
 </resources>

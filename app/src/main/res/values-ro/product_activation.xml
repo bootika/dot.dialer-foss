@@ -1,4 +1,4 @@
 <resources>
     <string name="product_activation_title">Statistici de utilizare</string>
-    <string name="product_activation_explanation">Ne ajuți să vedem câți oameni folosesc aplicația de la o zi la alta.</string>
+    <string name="product_activation_explanation">Ne ajuți să vedem câți oameni folosesc aplicația de la o zi la alta. Folosim și detalii despre telefon și SIM ca să înțelegem unde e folosită aplicația. Nu numărăm apelurile tale.</string>
 </resources>

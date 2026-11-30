@@ -173,6 +173,7 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
     val shareContactLabel = stringResource(R.string.share_contact)
     val shareLabel = stringResource(R.string.share)
     val prefs = koinInject<PreferenceManager>()
+    val statistics = remember(context, prefs) { io.github.bootika.dotdialer.observability.ProductStatistics.get(context, prefs) }
     val contactsViewModel: ContactsViewModel = koinActivityViewModel()
     val callLogViewModel: CallLogViewModel = koinActivityViewModel()
     val settingsVersion by prefs.settingsChanged.collectAsStateWithLifecycle()
@@ -893,6 +894,7 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
                     query = ""
                     keyboard?.hide()
                     showDialpad = true
+                    statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Dialpad)
                 },
                 modifier = Modifier.homeTourBounds {
                     tourTargets[HomeTourTarget.Dialpad] = it
@@ -962,6 +964,7 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
                             onUnfavorite = { contactsViewModel.toggleFavorite(it) },
                             onSaveOrder = prefs::setFavoritesOrder,
                             onClick = { contact ->
+                                statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Favorite)
                                 favoriteCallNumber(contact, prefs.getFavoriteNumber(contact.id))?.let { call(it, directTap = true) }
                                     ?: navigator.navigate(
                                         ContactDetailsScreenDestination(contactId = contact.id),
@@ -1030,6 +1033,7 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
                             hapticsStrength = hapticsStrength,
                             hapticsIntensity = hapticsIntensity,
                             onAction = { action ->
+                                statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Swipe)
                                 performHomeAction(
                                     action = action,
                                     context = context,
@@ -1141,6 +1145,7 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
                             hapticsStrength = hapticsStrength,
                             hapticsIntensity = hapticsIntensity,
                             onAction = { action ->
+                                statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Swipe)
                                 if (action == PreferenceManager.SWIPE_ACTION_DELETE_ENTRY) deleteContactTarget = contact
                                 else phoneNumber?.let { number ->
                                     performHomeAction(

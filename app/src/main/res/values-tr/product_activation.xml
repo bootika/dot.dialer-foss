@@ -1,4 +1,4 @@
 <resources>
     <string name="product_activation_title">Kullanım istatistikleri</string>
-    <string name="product_activation_explanation">Uygulamayı her gün kaç kişinin kullandığını görmemize yardımcı ol.</string>
+    <string name="product_activation_explanation">Uygulamayı her gün kaç kişinin kullandığını görmemize yardımcı ol. Cihaz ve SIM bilgileri de uygulamanın nerede kullanıldığını anlamamıza yardımcı olur. Aramalarınızı saymayız.</string>
 </resources>

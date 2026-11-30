@@ -12,6 +12,8 @@ import java.net.HttpURLConnection
 import java.net.URL
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -23,6 +25,9 @@ class ProductStatistics private constructor(context: Context, private val prefs:
     private val app = context.applicationContext as android.app.Application
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val mutex = Mutex()
+    private val breakdownMutex = Mutex()
+    private val breakdown = DailyProductReport(app, prefs)
+    private var scheduledBreakdown: Job? = null
     private val state by lazy { app.getSharedPreferences("product_activation_consent", Context.MODE_PRIVATE) }
     @Volatile private var consentAvailable = true
 
@@ -60,10 +65,34 @@ class ProductStatistics private constructor(context: Context, private val prefs:
             state.all.keys.filter { it.startsWith(PENDING_DAY) }.forEach { remove(it) }
         }
         InstallationActivityJob.cancel(app)
+        scope.launch { breakdownMutex.withLock {
+            if (!allowed()) {
+                scheduledBreakdown?.cancel()
+                scheduledBreakdown = null
+                breakdown.clear()
+            }
+        } }
+    }
+
+    internal fun record(event: DailyProductReport.Event) = reportBreakdown(event)
+
+    private fun reportBreakdown(event: DailyProductReport.Event?) {
+        if (!eligible()) return
+        scope.launch { breakdownMutex.withLock {
+            if (!allowed()) return@withLock
+            breakdown.report(event, flush = event == null, ::allowed)
+            if (event != null && scheduledBreakdown?.isActive != true) {
+                scheduledBreakdown = scope.launch {
+                    delay(60_000)
+                    breakdownMutex.withLock { breakdown.report(null, flush = true, ::allowed) }
+                }
+            }
+        } }
     }
 
     fun homeVisible() {
         if (!eligible()) return
+        reportBreakdown(null)
         scope.launch {
             mutex.withLock {
                 File(app.noBackupFilesDir, "product-statistics-v1.json").delete()

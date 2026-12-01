@@ -2,6 +2,8 @@ package dev.goodwy.rphone
 
 import android.app.Application
 import android.os.Build
+import androidx.compose.foundation.ComposeFoundationFlags
+import androidx.compose.foundation.ExperimentalFoundationApi
 import dev.goodwy.rphone.auto.AndroidAutoIntegration
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import io.github.bootika.dotdialer.core.diagnostics.DiagnosticEvent
@@ -14,8 +16,11 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.distinctUntilChanged
 
 class RillApp : Application() {
+    @OptIn(ExperimentalFoundationApi::class)
     override fun onCreate() {
         super.onCreate()
+        // Keep lazy prefetch on its synchronous path while Compose 1.11.4 can crash during resume.
+        ComposeFoundationFlags.isPausableCompositionInPrefetchEnabled = false
         if (BuildConfig.TEST_DISTRIBUTION && packageName == "dot.dialer.test") {
             dev.goodwy.rphone.controller.license.TestAccessManager.get(this)
         }

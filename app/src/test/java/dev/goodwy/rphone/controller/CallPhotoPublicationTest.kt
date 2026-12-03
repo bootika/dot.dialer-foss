@@ -67,4 +67,31 @@ class CallPhotoPublicationTest {
             }
         }
     }
+
+    @Test fun foregroundDenialDoesNotCrashAndNextPublicationCanSucceed() = runTest {
+        val events = mutableListOf<DiagnosticDetail.PhotoPipeline>()
+        val deniedTrace = PhotoPipelineTrace(4, 1, { 0L }, events::add)
+        val retryTrace = PhotoPipelineTrace(4, 2, { 0L }, events::add)
+
+        assertFalse(publishCallPhotoNotification(true, { "photo" }, { true }, { "notification" },
+            { throw SecurityException("Foreground service denied") }, deniedTrace))
+        assertEquals(PhotoPipelineStage.FAILED, events.last().stage)
+        assertFalse(events.any { it.stage == PhotoPipelineStage.PUBLISHED })
+
+        var delivered: String? = null
+        assertTrue(publishCallPhotoNotification(true, { "photo" }, { true }, { "notification" },
+            { delivered = it }, retryTrace))
+        assertEquals("notification", delivered)
+        assertEquals(PhotoPipelineStage.PUBLISHED, events.last().stage)
+    }
+
+    @Test fun unrelatedSecurityFailureStillPropagates() = runTest {
+        try {
+            publishCallPhotoNotification(true, { "photo" }, { true },
+                { throw SecurityException("Build denied") }, { fail("Unexpected publication") })
+            fail("The foreground denial guard must only wrap publication")
+        } catch (failure: SecurityException) {
+            assertEquals("Build denied", failure.message)
+        }
+    }
 }

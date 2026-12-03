@@ -39,7 +39,7 @@ internal suspend fun <Photo : Any, Notification : Any> publishCallPhotoNotificat
         trace?.mark(PhotoPipelineStage.NOTIFICATION_BUILT, uriPresent, photo != null)
         try {
             publish(notification)
-        } catch (_: SecurityException) {
+        } catch (denial: SecurityException) {
             // Android can reject the foreground promotion while Telecom still owns the call.
             trace?.mark(PhotoPipelineStage.FAILED, uriPresent, photo != null)
             return false

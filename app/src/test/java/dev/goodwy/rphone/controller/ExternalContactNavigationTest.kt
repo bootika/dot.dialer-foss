@@ -165,7 +165,7 @@ class ExternalContactNavigationTest {
             Intent(ACTION_VIEW_CONTACT).putExtra("contact_id", "73"), context))
         assertEquals(NavigationTarget.ContactEdit(contactId="73"), model.resolveNavigationTarget(
             Intent(Intent.ACTION_EDIT).putExtra("contact_id", "73"), context))
-        assertEquals(NavigationTarget.Dialpad("+40700000235"), model.resolveNavigationTarget(
+        assertEquals(NavigationTarget.Dialpad("+40700000235", overRecents = true), model.resolveNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("tel:+40700000235")), context))
         assertEquals(NavigationTarget.Recents, model.resolveNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("content://call_log/calls/901")), context))

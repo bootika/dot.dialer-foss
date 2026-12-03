@@ -20,7 +20,7 @@ sealed class NavigationTarget {
     object Recents : NavigationTarget()
     object OngoingCall : NavigationTarget()
     data class Search(val query: String) : NavigationTarget()
-    data class Dialpad(val number: String) : NavigationTarget()
+    data class Dialpad(val number: String, val overRecents: Boolean = false) : NavigationTarget()
     data class ContactDetails(val contactId: String) : NavigationTarget()
     data class ContactEdit(val contactId: String? = null, val initialName: String? = null, val initialPhone: String? = null) : NavigationTarget()
     data class ContactPhotos(val account: String?) : NavigationTarget()
@@ -73,7 +73,7 @@ class MainViewModel(private val prefs: PreferenceManager) : ViewModel() {
                         data.pathSegments.firstOrNull() == "calls")) {
                     NavigationTarget.Recents
                 } else if (data?.scheme == "tel") {
-                    NavigationTarget.Dialpad(telephoneNumber)
+                    NavigationTarget.Dialpad(telephoneNumber, overRecents = telephoneNumber.isNotBlank())
                 } else if (data?.let(ExternalContactUriResolver::accepts) == true) {
                     ExternalContactUriResolver.resolve(context.contentResolver, data)?.let(NavigationTarget::ContactDetails)
                         ?: NavigationTarget.ContactUnavailable
@@ -83,7 +83,12 @@ class MainViewModel(private val prefs: PreferenceManager) : ViewModel() {
             }
             Intent.ACTION_DIAL -> {
                 when {
-                    data?.scheme == "tel" -> NavigationTarget.Dialpad(telephoneNumber)
+                    data?.scheme == "tel" -> NavigationTarget.Dialpad(
+                        telephoneNumber,
+                        overRecents = telephoneNumber.isNotBlank() &&
+                            !intent.getBooleanExtra(MainActivity.EXTRA_RETURN_TO_CALL_ON_BACK, false) &&
+                            !intent.getBooleanExtra(dev.goodwy.rphone.controller.util.EXTRA_PREPARED_TEL_NUMBER, false),
+                    )
                     intent.getBooleanExtra(MainActivity.EXTRA_RETURN_TO_CALL_ON_BACK, false) -> {
                         NavigationTarget.Recents
                     }

@@ -153,7 +153,11 @@ import org.koin.compose.viewmodel.koinActivityViewModel
     coil.annotation.ExperimentalCoilApi::class,
 )
 @Composable
-fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
+fun UnifiedHomeScreen(
+    navigator: DestinationsNavigator,
+    externalDialNumber: String?,
+    onExternalDialDismiss: () -> Unit,
+) {
     val permissionState = rememberMultiplePermissionsState(
         listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.READ_CONTACTS),
     )
@@ -261,6 +265,14 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
     var deleteCallTarget by remember { mutableStateOf<PendingCallDeletion?>(null) }
     var selectedContactIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedRecentIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    LaunchedEffect(externalDialNumber) {
+        if (externalDialNumber == null) return@LaunchedEffect
+        browseContacts = false
+        query = ""
+        selectedContactIds = emptySet()
+        selectedRecentIds = emptySet()
+        listState.scrollToItem(0)
+    }
     LaunchedEffect(showAllRecentCalls) { selectedRecentIds = emptySet() }
     var isRefreshing by remember { mutableStateOf(false) }
     val tourTargets = remember { mutableStateMapOf<HomeTourTarget, Rect>() }
@@ -799,9 +811,13 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
         }
     }
 
-    if (showDialpad) {
+    if (showDialpad || externalDialNumber != null) {
+        val dismissDialpad = {
+            showDialpad = false
+            if (externalDialNumber != null) onExternalDialDismiss()
+        }
         ModalBottomSheet(
-            onDismissRequest = { showDialpad = false },
+            onDismissRequest = dismissDialpad,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
             sheetGesturesEnabled = false,
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -816,8 +832,9 @@ fun UnifiedHomeScreen(navigator: DestinationsNavigator) {
             },
         ) {
             DialPadContent(
+                initialNumber = externalDialNumber,
                 navigator = navigator,
-                onDismiss = { showDialpad = false },
+                onDismiss = dismissDialpad,
                 isBottomSheet = true,
             )
         }

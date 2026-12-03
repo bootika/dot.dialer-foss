@@ -1,18 +1,25 @@
 package dev.goodwy.rphone.view.screen
 
 import androidx.compose.runtime.Composable
-import androidx.navigation.NavController
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
 import com.ramcosta.composedestinations.annotation.Destination
 import com.ramcosta.composedestinations.annotation.RootGraph
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
+import dev.goodwy.rphone.RECENTS_DIAL_NUMBER
 import dev.goodwy.rphone.view.theme.TabTransitionStyle
 
 /** Root route kept stable for shortcuts and upgrades; its UI is the unified Home surface. */
 @Destination<RootGraph>(start = true, style = TabTransitionStyle::class)
 @Composable
 fun RecentScreen(
-    @Suppress("UNUSED_PARAMETER") navController: NavController,
+    navBackStackEntry: NavBackStackEntry,
     navigator: DestinationsNavigator,
 ) {
-    UnifiedHomeScreen(navigator)
+    val state = navBackStackEntry.savedStateHandle
+    val numberFlow = remember(state) { state.getStateFlow<String?>(RECENTS_DIAL_NUMBER, null) }
+    val externalNumber by numberFlow.collectAsStateWithLifecycle()
+    UnifiedHomeScreen(navigator, externalNumber) { state[RECENTS_DIAL_NUMBER] = null }
 }

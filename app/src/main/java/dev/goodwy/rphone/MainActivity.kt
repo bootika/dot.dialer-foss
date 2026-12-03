@@ -144,8 +144,11 @@ class MainActivity : FragmentActivity() {
     private var phoneUpdateEntry: androidx.navigation.NavBackStackEntry? = null
 
     internal fun isHandlingPhoneNavigation(): Boolean =
-        intentState?.isPhoneRequest() == true ||
-            phoneUpdateEntry?.lifecycle?.currentState == androidx.lifecycle.Lifecycle.State.RESUMED
+        intentState?.isPhoneRequest() == true || phoneUpdateEntry?.let { entry ->
+            entry.lifecycle.currentState == androidx.lifecycle.Lifecycle.State.RESUMED &&
+                (entry.destination.route != RecentScreenDestination.route ||
+                    entry.savedStateHandle.get<String>(RECENTS_DIAL_NUMBER) != null)
+        } == true
 
     private fun Intent.isPhoneRequest(): Boolean =
         action == Intent.ACTION_DIAL || action == Intent.ACTION_CALL_BUTTON ||

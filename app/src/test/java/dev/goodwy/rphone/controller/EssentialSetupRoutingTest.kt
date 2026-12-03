@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.test.core.app.ApplicationProvider
 import dev.goodwy.rphone.controller.util.PreferenceManager
+import dev.goodwy.rphone.controller.util.EXTRA_PREPARED_TEL_NUMBER
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,10 +35,17 @@ class EssentialSetupRoutingTest {
     @Test fun callLogAndTelephoneViewsHaveSeparateTargets() {
         assertEquals(NavigationTarget.Recents, model.getNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("content://call_log/calls/12")), context))
-        assertEquals(NavigationTarget.Dialpad("+40712345678"), model.getNavigationTarget(
+        assertEquals(NavigationTarget.Dialpad("+40712345678", overRecents = true), model.getNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("tel:+40712345678")), context))
         assertNull(model.getNavigationTarget(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/calls")), context))
         assertNull(model.getNavigationTarget(Intent(Intent.ACTION_VIEW, Uri.parse("content://other/calls")), context))
+    }
+    @Test fun externalDialOpensOverRecentsButPreparedDialKeepsItsRoute() {
+        val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+40712345678"))
+        assertEquals(NavigationTarget.Dialpad("+40712345678", overRecents = true),
+            model.getNavigationTarget(dial, context))
+        assertEquals(NavigationTarget.Dialpad("+40712345678"),
+            model.getNavigationTarget(dial.putExtra(EXTRA_PREPARED_TEL_NUMBER, true), context))
     }
     @Test fun callLogItemMimeWorks() {
         assertEquals(NavigationTarget.Recents, model.getNavigationTarget(

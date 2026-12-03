@@ -5,4 +5,5 @@
     <string name="call_message_channel_supporting">Alege SMS sau WhatsApp pentru mesaje și răspunsuri rapide din ecranul de apel. În WhatsApp trebuie să apeși Trimite.</string>
     <string name="call_message_whatsapp_send_hint">Apasă Trimite în WhatsApp pentru a trimite mesajul.</string>
     <string name="call_message_whatsapp_unavailable">WhatsApp nu este disponibil. Poți folosi SMS.</string>
+    <string name="call_audio_switch_failed">Nu am putut schimba ieșirea audio.</string>
 </resources>

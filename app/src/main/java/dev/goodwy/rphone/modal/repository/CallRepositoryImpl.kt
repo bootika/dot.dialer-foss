@@ -6,6 +6,8 @@ import android.telecom.CallAudioState
 import android.telecom.InCallService
 import android.telecom.VideoProfile
 import android.util.Log
+import android.widget.Toast
+import dev.goodwy.rphone.R
 import dev.goodwy.rphone.modal.`interface`.CallSession
 import dev.goodwy.rphone.modal.`interface`.ICallRepository
 import dev.goodwy.rphone.controller.util.currentTelecomState
@@ -132,8 +134,22 @@ class CallRepositoryImpl : ICallRepository {
     // Use confirmed modern endpoints on API34+, preserving legacy before the first list and on29–33.
     @Suppress("DEPRECATION")
     override fun setAudioRoute(route: Int) {
-        if (Build.VERSION.SDK_INT >= 34 && endpointRouter?.setRoute(route) == true) return
-        inCallService?.setAudioRoute(route)
+        val service = inCallService ?: return
+        val call = _currentCallSession.value?.call
+        val showFailure: () -> Unit = {
+            if (call != null && inCallService === service && _currentCallSession.value?.call === call &&
+                call.currentTelecomState() !in listOf(Call.STATE_DISCONNECTING, Call.STATE_DISCONNECTED)
+            ) {
+                Toast.makeText(service, R.string.call_audio_switch_failed, Toast.LENGTH_SHORT).show()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= 34 && endpointRouter?.setRoute(route, showFailure) == true) return
+        try {
+            service.setAudioRoute(route)
+        } catch (error: RuntimeException) {
+            Log.w(CALL_REPOSITORY_LOG_TAG, "Audio route request failed: type=${error.javaClass.simpleName}")
+            showFailure()
+        }
     }
 
     override fun cycleAudioRoute() {

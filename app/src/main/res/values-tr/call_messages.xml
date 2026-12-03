@@ -5,4 +5,5 @@
     <string name="call_message_channel_supporting">Arama ekranındaki mesajlar ve hızlı yanıtlar için SMS veya WhatsApp seçin. WhatsApp’ta Gönder’e dokunun.</string>
     <string name="call_message_whatsapp_send_hint">Mesajı göndermek için WhatsApp’ta Gönder’e dokunun.</string>
     <string name="call_message_whatsapp_unavailable">WhatsApp kullanılamıyor. SMS kullanabilirsiniz.</string>
+    <string name="call_audio_switch_failed">Ses çıkışı değiştirilemedi.</string>
 </resources>

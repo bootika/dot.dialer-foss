@@ -62,6 +62,7 @@ enum class ActivityStage {
     STOPPED,
     DESTROYED,
     NEW_INTENT,
+    OUTGOING_TIMEOUT,
 }
 
 enum class DiagnosticComponent {

@@ -17,6 +17,7 @@ internal class CallEndpointAudioRouter(
     private var available: List<CallEndpoint>? = null
     private var current: CallEndpoint? = null
     private var muted: Boolean? = null
+    private var requestGeneration = 0L
 
     fun legacyChanged(state: CallAudioState?) {
         legacy = state
@@ -39,19 +40,26 @@ internal class CallEndpointAudioRouter(
     }
 
     /** False only before the modern list is known, when the legacy routing path still applies. */
-    fun setRoute(route: Int): Boolean {
+    fun setRoute(route: Int, onFailure: () -> Unit = {}): Boolean {
+        val generation = ++requestGeneration
         val endpoints = available ?: return false
-        val endpoint = endpoints.firstOrNull { endpointRoute(it) == route } ?: return true
+        val endpoint = endpoints.firstOrNull { endpointRoute(it) == route }
+        if (endpoint == null) {
+            onFailure()
+            return true
+        }
         if (current?.identifier == endpoint.identifier) return true
         try {
             request(endpoint, object : OutcomeReceiver<Void?, CallEndpointException> {
                 override fun onResult(result: Void?) = Unit // Wait for the confirmed endpoint callback.
                 override fun onError(error: CallEndpointException) {
                     Log.w("CallAudioRouting", "Endpoint request failed: code=${error.code}")
+                    if (generation == requestGeneration && current?.identifier != endpoint.identifier) onFailure()
                 }
             })
-        } catch (error: Exception) {
+        } catch (error: RuntimeException) {
             Log.w("CallAudioRouting", "Endpoint request failed: type=${error.javaClass.simpleName}")
+            if (generation == requestGeneration && current?.identifier != endpoint.identifier) onFailure()
         }
         return true
     }

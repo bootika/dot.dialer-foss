@@ -24,6 +24,7 @@ import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.modal.`interface`.CallSession
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
 import dev.goodwy.rphone.modal.repository.CallRepositoryImpl
+import io.github.bootika.dotdialer.diagnostics.AppDiagnostics
 import java.lang.reflect.Proxy
 import java.util.Collections
 import java.util.concurrent.CopyOnWriteArrayList
@@ -187,11 +188,14 @@ class CallActivitySessionEndTest {
 
     @Test fun failedOutgoingLaunchExpiresDespiteExternalTelecomCall() {
         shadowOf(telecom).setIsInCall(true)
+        runBlocking { AppDiagnostics.clear(context) }
         launch(outgoing = true)
         advance(2_500)
         assertFalse(host.isFinishing)
         advance(700)
         assertTrue("A failed outgoing launch must not wait for an external call to end", host.isFinishing)
+        val report = runBlocking { AppDiagnostics.report(context) }
+        assertTrue(report.contains("call_activity | stage=OUTGOING_TIMEOUT | pending_outgoing=false | telecom_in_call=true"))
     }
 
     @Test fun deliveredSessionConsumesGraceBeforeActivityRecreation() {

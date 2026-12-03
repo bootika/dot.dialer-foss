@@ -52,14 +52,33 @@ class CallEndpointAudioRouterTest {
     @Test fun failureAndRemovedEndpointNeverInventOrOptimisticallyChangeRoute() {
         router.legacyChanged(legacy())
         router.availableChanged(listOf(handset, speaker))
-        router.setRoute(8)
+        var failures = 0
+        router.setRoute(8) { failures++ }
         receiver!!.onError(CallEndpointException(null, CallEndpointException.ERROR_ENDPOINT_DOES_NOT_EXIST))
+        assertEquals(1, failures)
         assertEquals(1, state!!.route)
         requested = null
         router.availableChanged(listOf(handset))
-        assertTrue(router.setRoute(8))
+        assertTrue(router.setRoute(8) { failures++ })
+        assertEquals(2, failures)
         assertNull(requested)
         assertEquals(1, state!!.supportedRouteMask)
+    }
+
+    @Test fun onlyLatestFailedRequestCanNotify() {
+        router.availableChanged(listOf(handset, speaker))
+        router.currentChanged(handset)
+        var failures = 0
+        router.setRoute(8) { failures++ }
+        val oldReceiver = requireNotNull(receiver)
+        router.setRoute(1) { failures++ }
+        oldReceiver.onError(CallEndpointException(null, CallEndpointException.ERROR_ENDPOINT_DOES_NOT_EXIST))
+        assertEquals(0, failures)
+        router.setRoute(8) { failures++ }
+        router.currentChanged(speaker)
+        receiver!!.onError(CallEndpointException(null, CallEndpointException.ERROR_ENDPOINT_DOES_NOT_EXIST))
+        assertEquals(0, failures)
+        assertEquals(8, state!!.route)
     }
 
     @Test fun callbacksInEitherOrderKeepCurrentRouteMuteAndAuthoritativeEmptyList() {

@@ -121,7 +121,7 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
                 val callerMetadata by callViewModel.callerMetadataMap.collectAsStateWithLifecycle()
                 val settingsState by preferenceManager.settingsChanged.collectAsStateWithLifecycle()
                 val awaitingOutgoingSession = pendingOutgoingLaunch
-                val displaySession = rememberPresentedCallSession(session, outgoingLaunch, pendingDirect != null, ::dismissCallScreen)
+                val displaySession = rememberPresentedCallSession(session, outgoingLaunch, pendingDirect != null, ::onOutgoingLaunchExpired)
                 val displayCall = displaySession?.call
                 val callState = session?.state
                 LaunchedEffect(displayCall) {
@@ -374,6 +374,15 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
         } else {
             dismissCallScreen()
         }
+    }
+
+    private fun onOutgoingLaunchExpired() {
+        if (!hasManagedCall()) {
+            AppDiagnostics.record(
+                DiagnosticEvent.CallActivityLifecycle(ActivityStage.OUTGOING_TIMEOUT, false, telecomInCall())
+            )
+        }
+        dismissCallScreen()
     }
 
     private fun dismissCallScreen() {

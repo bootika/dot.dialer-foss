@@ -35,14 +35,14 @@ class EssentialSetupRoutingTest {
     @Test fun callLogAndTelephoneViewsHaveSeparateTargets() {
         assertEquals(NavigationTarget.Recents, model.getNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("content://call_log/calls/12")), context))
-        assertEquals(NavigationTarget.Dialpad("+40712345678", overRecents = true), model.getNavigationTarget(
+        assertEquals(NavigationTarget.Dialpad("+40712345678", searchRecents = true), model.getNavigationTarget(
             Intent(Intent.ACTION_VIEW, Uri.parse("tel:+40712345678")), context))
         assertNull(model.getNavigationTarget(Intent(Intent.ACTION_VIEW, Uri.parse("https://example.org/calls")), context))
         assertNull(model.getNavigationTarget(Intent(Intent.ACTION_VIEW, Uri.parse("content://other/calls")), context))
     }
     @Test fun externalDialOpensOverRecentsButPreparedDialKeepsItsRoute() {
         val dial = Intent(Intent.ACTION_DIAL, Uri.parse("tel:+40712345678"))
-        assertEquals(NavigationTarget.Dialpad("+40712345678", overRecents = true),
+        assertEquals(NavigationTarget.Dialpad("+40712345678", searchRecents = true),
             model.getNavigationTarget(dial, context))
         assertEquals(NavigationTarget.Dialpad("+40712345678"),
             model.getNavigationTarget(dial.putExtra(EXTRA_PREPARED_TEL_NUMBER, true), context))

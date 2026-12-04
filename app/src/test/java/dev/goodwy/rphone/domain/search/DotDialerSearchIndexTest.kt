@@ -13,6 +13,19 @@ import org.junit.Test
 class DotDialerSearchIndexTest {
     private val now = 2_000_000_000_000L
 
+    @Test fun `external full numbers filter Home without inventing matches`() {
+        val logs = listOf(
+            call(1, "+1 202 555 0142", null, now),
+            call(2, "+1 202 555 0144", null, now - 1_000),
+        )
+        val index = DotDialerSearchIndex.build(emptyList(), logs)
+        val matched = DotDialerHomeDirectory.sections(index, "+12025550142", true)
+        assertEquals(1L, (matched.recents.single().payload as DotDialerSearchPayload.CallResult).call.id)
+        val missing = DotDialerHomeDirectory.sections(index, "+12025550199", true)
+        assertTrue(missing.recents.isEmpty())
+        assertTrue(missing.contacts.isEmpty())
+    }
+
     @Test fun `same name and formatted number on distinct provider contacts remain separate`() {
         val contacts = listOf(
             Contact(id = "101", givenName = "Test Alexandru Butica", phoneNumbers = listOf("+40722123456")),

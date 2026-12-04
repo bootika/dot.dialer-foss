@@ -245,8 +245,9 @@ fun UnifiedHomeScreen(
     }
     val expandedListDetails = remember(settingsVersion) { prefs.expandedListDetails() }
 
-    var query by remember { mutableStateOf("") }
+    var query by remember { mutableStateOf(externalDialNumber.orEmpty()) }
     val actionableNumber = remember(query) { actionableDialQuery(query) }
+    val showSearchQuickActions = actionableNumber != null && externalDialNumber == null
     var browseContacts by rememberSaveable { mutableStateOf(false) }
     var showDialpad by remember { mutableStateOf(false) }
     var showCallFilter by remember { mutableStateOf(false) }
@@ -268,7 +269,9 @@ fun UnifiedHomeScreen(
     LaunchedEffect(externalDialNumber) {
         if (externalDialNumber == null) return@LaunchedEffect
         browseContacts = false
-        query = ""
+        query = externalDialNumber
+        showDialpad = false
+        keyboard?.hide()
         selectedContactIds = emptySet()
         selectedRecentIds = emptySet()
         listState.scrollToItem(0)
@@ -277,6 +280,12 @@ fun UnifiedHomeScreen(
     var isRefreshing by remember { mutableStateOf(false) }
     val tourTargets = remember { mutableStateMapOf<HomeTourTarget, Rect>() }
     var showHomeTour by rememberSaveable { mutableStateOf(false) }
+
+    BackHandler(enabled = externalDialNumber != null && !showDialpad) {
+        query = ""
+        onExternalDialDismiss()
+        keyboard?.hide()
+    }
 
     BackHandler(enabled = browseContacts && selectedContactIds.isEmpty() && selectedRecentIds.isEmpty()) {
         browseContacts = false
@@ -358,8 +367,9 @@ fun UnifiedHomeScreen(
             DotDialerSearchIndex.build(contacts, callLogs, showAllCalls = showAllRecentCalls)
         }
     }
-    val sections by produceState(
-        initialValue = DotDialerHomeSections(emptyList(), emptyList()),
+    val emptySections = remember { DotDialerHomeSections(emptyList(), emptyList()) }
+    val searchResult by produceState(
+        initialValue = "" to emptySections,
         query,
         searchIndex,
         normalizeDiacritics,
@@ -367,7 +377,7 @@ fun UnifiedHomeScreen(
         contacts,
     ) {
         if (query.isNotBlank()) delay(HOME_SEARCH_DEBOUNCE_MILLIS)
-        value = withContext(Dispatchers.Default) {
+        value = query to withContext(Dispatchers.Default) {
             DotDialerHomeDirectory.sections(
                 index = searchIndex,
                 query = query,
@@ -380,6 +390,9 @@ fun UnifiedHomeScreen(
             )
         }
     }
+    val (matchedQuery, matchedSections) = searchResult
+    val externalSearchPending = externalDialNumber != null && matchedQuery != query
+    val sections = if (externalSearchPending) emptySections else matchedSections
     val filteredRecents = remember(sections.recents, selectedCallFilter) {
         sections.recents.filter { document ->
             val call = (document.payload as DotDialerSearchPayload.CallResult).call
@@ -434,6 +447,7 @@ fun UnifiedHomeScreen(
         }
         if (!shouldAsk && clearSearchAfterCall) {
             query = ""
+            if (externalDialNumber != null) onExternalDialDismiss()
             keyboard?.hide()
         }
     }
@@ -554,6 +568,7 @@ fun UnifiedHomeScreen(
                 pendingContactId = null
                 if (clearSearchAfterCall) {
                     query = ""
+                    if (externalDialNumber != null) onExternalDialDismiss()
                     keyboard?.hide()
                 }
             },
@@ -811,11 +826,8 @@ fun UnifiedHomeScreen(
         }
     }
 
-    if (showDialpad || externalDialNumber != null) {
-        val dismissDialpad = {
-            showDialpad = false
-            if (externalDialNumber != null) onExternalDialDismiss()
-        }
+    if (showDialpad) {
+        val dismissDialpad = { showDialpad = false }
         ModalBottomSheet(
             onDismissRequest = dismissDialpad,
             sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -832,7 +844,7 @@ fun UnifiedHomeScreen(
             },
         ) {
             DialPadContent(
-                initialNumber = externalDialNumber,
+                initialNumber = query.takeIf { externalDialNumber != null },
                 navigator = navigator,
                 onDismiss = dismissDialpad,
                 isBottomSheet = true,
@@ -892,7 +904,10 @@ fun UnifiedHomeScreen(
                 browseContacts -> Spacer(Modifier.statusBarsPadding())
                 else -> UnifiedHomeTopBar(
                     query = query,
-                    onQueryChange = { query = it },
+                    onQueryChange = {
+                        query = it
+                        if (it.isBlank() && externalDialNumber != null) onExternalDialDismiss()
+                    },
                     filterActive = selectedCallFilter != CallLogFilter.All,
                     onFilter = {
                         showCallFilter = true
@@ -911,7 +926,7 @@ fun UnifiedHomeScreen(
         floatingActionButton = {
             DialpadFloatingActionButton(
                 onClick = {
-                    query = ""
+                    if (externalDialNumber == null) query = ""
                     keyboard?.hide()
                     showDialpad = true
                     statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Dialpad)
@@ -962,12 +977,12 @@ fun UnifiedHomeScreen(
                         state = listState,
                         modifier = Modifier.fillMaxSize(),
                         contentPadding = PaddingValues(
-                            top = if (actionableNumber == null) 12.dp else 94.dp,
+                            top = if (showSearchQuickActions) 94.dp else 12.dp,
                             bottom = 112.dp,
                         ),
                         verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
-                if (showFavorites && query.isBlank() && !browseContacts) {
+                if (showFavorites && (query.isBlank() || externalDialNumber != null) && !browseContacts) {
                     item(key = "favorites-header") {
                         FavoritesHeader(
                             editing = editFavorites,
@@ -1216,7 +1231,7 @@ fun UnifiedHomeScreen(
 
                 val hasVisibleRecents = !browseContacts && filteredRecents.isNotEmpty()
                 val hasVisibleContacts = query.isNotBlank() && sections.contacts.isNotEmpty()
-                if (!hasVisibleRecents && !hasVisibleContacts && actionableNumber == null) {
+                if (!hasVisibleRecents && !hasVisibleContacts && !showSearchQuickActions && !externalSearchPending) {
                     item(key = "empty") {
                         Text(
                             text = stringResource(R.string.no_results),
@@ -1227,7 +1242,7 @@ fun UnifiedHomeScreen(
                     }
                 }
                         }
-                    actionableNumber?.let { number ->
+                    actionableNumber?.takeIf { showSearchQuickActions }?.let { number ->
                         PhoneSearchQuickActions(
                             onCall = { call(number) },
                             onMessage = {

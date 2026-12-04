@@ -27,7 +27,7 @@ internal fun MainActivity.navigateExternalTarget(navController: NavController, t
         is NavigationTarget.Recents -> navController.openRecents()
         is NavigationTarget.Dialpad -> {
             recordDialNumber(DialNumberStage.NAVIGATION, target.number)
-            if (target.overRecents) {
+            if (target.searchRecents) {
                 if (navController.currentDestination?.route != RecentScreenDestination.route) {
                     navController.openRecents()
                 }

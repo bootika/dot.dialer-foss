@@ -4,8 +4,10 @@ import android.telephony.PhoneNumberUtils
 import android.widget.Toast
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
@@ -114,6 +116,7 @@ internal fun DialpadPasteMenu(
         properties = PopupProperties(focusable = true),
     ) {
         Surface(
+            modifier = Modifier.width(IntrinsicSize.Max),
             shape = MaterialTheme.shapes.small,
             color = MenuDefaults.containerColor,
             tonalElevation = MenuDefaults.TonalElevation,

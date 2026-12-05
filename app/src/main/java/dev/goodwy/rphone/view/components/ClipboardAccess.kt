@@ -3,6 +3,7 @@ package dev.goodwy.rphone.view.components
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.util.Log
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -14,11 +15,17 @@ internal class ClipboardAccess(private val context: Context) {
 
     fun hasText(): Boolean = try {
         manager.primaryClipDescription?.hasMimeType("text/*") == true
-    } catch (_: SecurityException) { false }
+    } catch (denied: SecurityException) {
+        Log.d("DialpadClipboard", "Clipboard description unavailable: ${denied.javaClass.simpleName}")
+        false
+    }
 
     fun plainText(): CharSequence? = try {
         manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
-    } catch (_: SecurityException) { null }
+    } catch (denied: SecurityException) {
+        Log.d("DialpadClipboard", "Explicit paste unavailable: ${denied.javaClass.simpleName}")
+        null
+    }
 
     fun getText(): AnnotatedString? {
         val item = manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return null

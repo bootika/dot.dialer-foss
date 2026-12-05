@@ -79,6 +79,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
@@ -931,7 +933,9 @@ fun UnifiedHomeScreen(
         },
         bottomBar = {
             if (externalKeypadOpen && externalDialNumber != null) {
-                Box(Modifier.fillMaxWidth().height((configuration.screenHeightDp * 0.53f).coerceAtMost(400f).dp)) {
+                val windowHeightPx = LocalWindowInfo.current.containerSize.height
+                val windowHeight = with(LocalDensity.current) { windowHeightPx.toDp() }
+                Box(Modifier.fillMaxWidth().height((windowHeight * 0.53f).coerceAtMost(400.dp))) {
                     DialPadContent(
                         initialNumber = externalDialNumber,
                         navigator = navigator,

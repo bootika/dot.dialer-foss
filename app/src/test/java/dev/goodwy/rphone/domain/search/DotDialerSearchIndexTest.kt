@@ -19,9 +19,9 @@ class DotDialerSearchIndexTest {
             call(2, "+1 202 555 0144", null, now - 1_000),
         )
         val index = DotDialerSearchIndex.build(emptyList(), logs)
-        val matched = DotDialerHomeDirectory.sections(index, "+12025550142", true)
+        val matched = DotDialerHomeDirectory.sections(index, "", true).forExternalNumber("+12025550142")
         assertEquals(1L, (matched.recents.single().payload as DotDialerSearchPayload.CallResult).call.id)
-        val missing = DotDialerHomeDirectory.sections(index, "+12025550199", true)
+        val missing = DotDialerHomeDirectory.sections(index, "", true).forExternalNumber("+12025550199")
         assertTrue(missing.recents.isEmpty())
         assertTrue(missing.contacts.isEmpty())
     }

@@ -194,7 +194,8 @@ fun DialPadContent(
     initialNumber: String? = null,
     navigator: DestinationsNavigator? = null,
     onDismiss: (() -> Unit)? = null,
-    isBottomSheet: Boolean = false
+    isBottomSheet: Boolean = false,
+    keypadOnly: Boolean = false,
 ) {
     val permStateLogs = rememberPermissionState(Manifest.permission.READ_CALL_LOG)
     val isGrantedLogs = permStateLogs.status == PermissionStatus.Granted
@@ -528,7 +529,7 @@ fun DialPadContent(
         val configuration = LocalConfiguration.current
         val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-        if (isLandscape) {
+        if (isLandscape && !keypadOnly) {
             // Landscape: side-by-side layout — left=search+search results, right=dialpad keys+number+actions
             Row(
                 modifier = Modifier
@@ -904,6 +905,7 @@ fun DialPadContent(
 //                verticalArrangement = Arrangement.Top
                             contentAlignment = Alignment.BottomEnd
                         ) {
+                            if (!keypadOnly) {
                             // ── Middle section: results / pills / clipboard (scrollable, fills space) ──
                             val listScrollState = rememberScrollState()
                             val contactsListState = rememberLazyListState()
@@ -1402,6 +1404,7 @@ fun DialPadContent(
                             } // end scrollable middle Column
                         }
                         }
+                            }
                         // ── Dialpad card — hides with animation when search is active ──
                         AnimatedVisibility(
                             visible = isDialpadVisible,
@@ -1444,7 +1447,9 @@ fun DialPadContent(
                                 // Height budget: total screen height minus search bar (~64dp) minus spacing (~24dp)
                                 // The dialpad card needs: header(~56dp) + 4 key rows + action row(~72dp) + padding(~40dp)
                                 // Reference key height = 68dp, so 4 rows = 272dp + overhead ~168dp = ~440dp total card
-                                val scaleFactor = dialpadPanelScale(availableWidth, screenHeight.value)
+                                val scaleFactor = if (keypadOnly) {
+                                    minOf(availableWidth / 360f, (screenHeight.value - 44f) / 400f).coerceIn(0.35f, 1f)
+                                } else dialpadPanelScale(availableWidth, screenHeight.value)
 
                                 val keyWidth: Dp = (108 * scaleFactor).dp
                                 val keyHeight: Dp = (56 * scaleFactor).dp //58

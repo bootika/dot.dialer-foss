@@ -164,7 +164,21 @@ object DotDialerSearchIndex {
 data class DotDialerHomeSections(
     val recents: List<SearchDocument<DotDialerSearchPayload>>,
     val contacts: List<SearchDocument<DotDialerSearchPayload>>,
-)
+) {
+    fun forExternalNumber(number: String): DotDialerHomeSections {
+        val key = SearchTextNormalizer.phoneIdentityKey(number)
+        if (key == null || number.any { it in "*#,;" }) return DotDialerHomeSections(emptyList(), emptyList())
+        val recent = recents.firstOrNull {
+            SearchTextNormalizer.phoneIdentityKey((it.payload as DotDialerSearchPayload.CallResult).call.number) == key
+        }
+        val contact = if (recent == null) contacts.firstOrNull {
+            (it.payload as DotDialerSearchPayload.ContactResult).contact.phoneNumbers.any { phone ->
+                SearchTextNormalizer.phoneIdentityKey(phone) == key
+            }
+        } else null
+        return DotDialerHomeSections(listOfNotNull(recent), listOfNotNull(contact))
+    }
+}
 
 /**
  * Projects the shared local index into the two sections of the streamlined home screen.

@@ -1504,23 +1504,32 @@ fun DialPadContent(
                                                     ?.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
                                                     ?: ""
                                                 if (number.isNotEmpty() || pasteText.isNotEmpty()) {
-                                                    Surface(
-                                                        onClick = {
-                                                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                            showOverflowMenu = true
-                                                        },
-                                                        modifier = Modifier
-                                                            .padding(2.dp)
-                                                            .size(44.dp),
-                                                        shape = RoundedCornerShape(16.dp),
-                                                        color = MaterialTheme.colorScheme.primary,
-                                                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                                                    ) {
-                                                        Box(contentAlignment = Alignment.Center) {
-                                                            Icon(
-                                                                imageVector = Icons.Default.MoreVert,
-                                                                contentDescription = stringResource(R.string.more),
-                                                                modifier = Modifier.size(24.dp),
+                                                    Box(contentAlignment = Alignment.Center) {
+                                                        Surface(
+                                                            onClick = {
+                                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                                showOverflowMenu = true
+                                                            },
+                                                            modifier = Modifier
+                                                                .padding(2.dp)
+                                                                .size(44.dp),
+                                                            shape = RoundedCornerShape(16.dp),
+                                                            color = MaterialTheme.colorScheme.primary,
+                                                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                                                        ) {
+                                                            Box(contentAlignment = Alignment.Center) {
+                                                                Icon(
+                                                                    imageVector = Icons.Default.MoreVert,
+                                                                    contentDescription = stringResource(R.string.more),
+                                                                    modifier = Modifier.size(24.dp),
+                                                                )
+                                                            }
+                                                        }
+                                                        if (showOverflowMenu && number.isEmpty()) {
+                                                            DialpadPasteMenu(
+                                                                fromOverflow = true,
+                                                                onPaste = ::replaceNumber,
+                                                                onDismiss = { showOverflowMenu = false },
                                                             )
                                                         }
                                                     }
@@ -1664,8 +1673,6 @@ fun DialPadContent(
                                                             showOverflowMenu = true
                                                         },
                                                         onPaste = ::replaceNumber,
-                                                        pasteFromOverflow = showOverflowMenu,
-                                                        onDismissPasteOverflow = { showOverflowMenu = false },
                                                         enableAnimations = enableAnimations
                                                     )
                                                 }
@@ -2080,12 +2087,10 @@ internal fun DialpadNumberDisplay(
     onCursorPositionChange: (Int) -> Unit = {},
     onLongPress: () -> Unit = {},
     onPaste: ((String) -> Unit)? = null,
-    pasteFromOverflow: Boolean = false,
-    onDismissPasteOverflow: () -> Unit = {},
     enableAnimations: Boolean
 ) {
     if (number.isEmpty() && onPaste != null) {
-        DialpadEmptyNumberPaste(onPaste, pasteFromOverflow, onDismissPasteOverflow)
+        DialpadEmptyNumberPaste(onPaste)
         return
     }
     val easeOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)

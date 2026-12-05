@@ -33,6 +33,13 @@ class DialpadClipboardSuggestionTest {
         assertEquals(IntOffset(242, 472), position(248f, 20f))
     }
 
+    @Test fun `overflow paste is centered above the More button`() {
+        val button = IntRect(76, 500, 124, 548)
+        val position = PastePopupPosition(null, true, 8, 8)
+            .calculatePosition(button, IntSize(350, 800), LayoutDirection.Ltr, IntSize(112, 48))
+        assertEquals(IntOffset(44, 444), position)
+    }
+
     @Test fun `manual paste keeps dialing codes and converts phone letters and post dial markers`() {
         assertEquals("+40215550197,123;4#", dialpadPasteNumber("tel:+40 21 555 0197P123W4#"))
         assertEquals("18003569377", dialpadPasteNumber("1-800-FLOWERS"))

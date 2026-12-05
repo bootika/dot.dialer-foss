@@ -20,6 +20,7 @@ internal const val CALL_ACTION_CELL_WIDTH_DP = 88
 internal const val CALL_ACTION_LABEL_GAP_DP = 6
 internal const val CALL_ACTION_LABEL_CLEARANCE_DP = 4
 internal const val CALL_ACTION_CONTROLS_INSET_DP = 24
+internal const val CALL_ACTION_OUTER_INSET_DP = 9
 
 internal data class CallActionGridGeometry(val columns: Int, val pitch: Int, val cellWidth: Int)
 

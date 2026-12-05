@@ -1416,6 +1416,11 @@ fun DialPadContent(
                             }
                         val panelInset = 12.dp
                         val keysInset = 8.dp
+                        val callInset = with(LocalDensity.current) {
+                            val controlsInset = CALL_ACTION_OUTER_INSET_DP.dp.roundToPx() +
+                                (CALL_ACTION_CONTROLS_INSET_DP - CALL_ACTION_OUTER_INSET_DP).dp.roundToPx()
+                            (controlsInset - panelInset.roundToPx() - keysInset.roundToPx()).toDp()
+                        }
                         // ── Dialpad card — hides with animation when search is active ──
                         AnimatedVisibility(
                             visible = isDialpadVisible,
@@ -1741,9 +1746,7 @@ fun DialPadContent(
                                             BoxWithConstraints(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(
-                                                        horizontal = CALL_ACTION_CONTROLS_INSET_DP.dp - panelInset - keysInset,
-                                                    ).padding(top = top),
+                                                    .padding(horizontal = callInset).padding(top = top),
                                                 contentAlignment = Alignment.Center,
                                             ) {
                                                 val callWidth = hangupButtonGeometry(maxWidth.value, callWidthSetting).widthDp.dp

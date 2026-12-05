@@ -771,7 +771,7 @@ private fun ExpressiveCallScreenContent(
                 val controlContent: @Composable () -> Unit = {
                     Row(
                         modifier = Modifier
-                            .padding(start = 9.dp, end = 9.dp, top = if (showKeypad || showsCircularAvatar) 0.dp else 8.dp, bottom = if (showKeypad) 0.dp else 8.dp),
+                            .padding(start = CALL_ACTION_OUTER_INSET_DP.dp, end = CALL_ACTION_OUTER_INSET_DP.dp, top = if (showKeypad || showsCircularAvatar) 0.dp else 8.dp, bottom = if (showKeypad) 0.dp else 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(4.dp),
                         verticalAlignment     = Alignment.CenterVertically
                     ) {
@@ -781,8 +781,8 @@ private fun ExpressiveCallScreenContent(
                                 .navigationBarsPadding()
                                 .then(if (showKeypad) Modifier.testTag("inCallKeypadContent") else Modifier)
                                 .padding(
-                                    start = if (showKeypad) 8.dp else if (hasExpandedCallPanel) 20.dp else (CALL_ACTION_CONTROLS_INSET_DP - 9).dp,
-                                    end = if (showKeypad) 8.dp else if (hasExpandedCallPanel) 20.dp else (CALL_ACTION_CONTROLS_INSET_DP - 9).dp,
+                                    start = if (showKeypad) 8.dp else if (hasExpandedCallPanel) 20.dp else (CALL_ACTION_CONTROLS_INSET_DP - CALL_ACTION_OUTER_INSET_DP).dp,
+                                    end = if (showKeypad) 8.dp else if (hasExpandedCallPanel) 20.dp else (CALL_ACTION_CONTROLS_INSET_DP - CALL_ACTION_OUTER_INSET_DP).dp,
                                     top = if (hasExpandedCallPanel) {
                                         if (showKeypad) 8.dp else 20.dp
                                     } else {

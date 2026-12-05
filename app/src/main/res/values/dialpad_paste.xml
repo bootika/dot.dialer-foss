@@ -1,0 +1,3 @@
+<resources>
+    <string name="dialpad_clipboard_not_number">Clipboard text cannot be used as a phone number.</string>
+</resources>

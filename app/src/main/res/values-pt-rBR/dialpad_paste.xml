@@ -1,0 +1,3 @@
+<resources>
+    <string name="dialpad_clipboard_not_number">O texto copiado não pode ser usado como número de telefone.</string>
+</resources>

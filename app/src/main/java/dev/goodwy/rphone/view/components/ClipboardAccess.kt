@@ -12,6 +12,14 @@ import androidx.compose.ui.text.AnnotatedString
 internal class ClipboardAccess(private val context: Context) {
     private val manager = context.getSystemService(ClipboardManager::class.java)
 
+    fun hasText(): Boolean = try {
+        manager.primaryClipDescription?.hasMimeType("text/*") == true
+    } catch (_: SecurityException) { false }
+
+    fun plainText(): CharSequence? = try {
+        manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text
+    } catch (_: SecurityException) { null }
+
     fun getText(): AnnotatedString? {
         val item = manager.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0) ?: return null
         return AnnotatedString(item.coerceToText(context).toString())

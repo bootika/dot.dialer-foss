@@ -15,10 +15,14 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import dev.goodwy.rphone.view.theme.DotDialerTheme
 import java.io.File
@@ -44,6 +48,32 @@ class DialpadClipboardRenderingTest {
     }
     @org.junit.After fun clearPreferences() { org.koin.core.context.stopKoin() }
     @get:Rule val rule = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun `long press on the empty number area offers paste and inserts only a dialable draft`() {
+        val manager = rule.activity.getSystemService(ClipboardManager::class.java)
+        val draft = mutableStateOf("")
+        val pasteLabel = rule.activity.getString(dev.goodwy.rphone.R.string.paste)
+        val numberArea = rule.onNode(SemanticsMatcher.keyIsDefined(SemanticsActions.OnLongClick))
+        rule.setContent {
+            DotDialerTheme {
+                Column { DialpadNumberDisplay(draft.value, 28, onPaste = { draft.value = it }, enableAnimations = false) }
+            }
+        }
+        rule.runOnIdle { manager.clearPrimaryClip() }
+        numberArea.performTouchInput { longClick(center) }
+        rule.onNodeWithText(pasteLabel).assertDoesNotExist()
+        rule.runOnIdle { manager.setPrimaryClip(ClipData.newPlainText("message", "Text de test")) }
+        numberArea.performTouchInput { longClick(center) }
+        rule.onNodeWithText(pasteLabel).performClick()
+        rule.runOnIdle { assertEquals("", draft.value) }
+        rule.runOnIdle { manager.setPrimaryClip(ClipData.newPlainText("phone number", "202 555 0197P123")) }
+        numberArea.performTouchInput { longClick(center) }
+        rule.onNodeWithText(pasteLabel).performClick()
+        rule.runOnIdle {
+            assertEquals("2025550197,123", draft.value)
+            assertNull(shadowOf(rule.activity).nextStartedActivity)
+        }
+    }
 
     @Test fun `clipboard focus late value change dismiss reopen and Use render without launching anything`() {
         val manager = rule.activity.getSystemService(ClipboardManager::class.java)

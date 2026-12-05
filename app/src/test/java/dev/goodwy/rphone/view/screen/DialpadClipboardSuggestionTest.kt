@@ -15,6 +15,15 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class DialpadClipboardSuggestionTest {
+    @Test fun `manual paste keeps dialing codes and converts phone letters and post dial markers`() {
+        assertEquals("+40215550197,123;4#", dialpadPasteNumber("tel:+40 21 555 0197P123W4#"))
+        assertEquals("18003569377", dialpadPasteNumber("1-800-FLOWERS"))
+        assertEquals("*123#", dialpadPasteNumber("*\u0661\u0662\u0663#"))
+        assertEquals("0215550197,4;5", dialpadPasteNumber("021\u202f555\u20110197,4;5"))
+        listOf("Text de test", "202 Main Street", "https://example.org/2025550197", "2025550197\n2025550198", "2+025550197")
+            .forEach { assertNull("Must not paste $it", dialpadPasteNumber(it)) }
+    }
+
     @Test fun `one phone number normalizes separators plus and unicode digits`() {
         assertEquals("+40700000000", clipboardPhoneNumber(" +40 (700) 000-000 "))
         assertEquals("0700000000", clipboardPhoneNumber("0700.000.000"))

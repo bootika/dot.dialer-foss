@@ -728,7 +728,7 @@ fun DialPadContent(
                                             dampingRatio = Spring.DampingRatioMediumBouncy
                                         )
                                     )
-                                    .padding(vertical = 8.dp),
+                                    .padding(vertical = if (number.isEmpty()) 0.dp else 8.dp),
                                 contentAlignment = Alignment.Center
                             ) {
                                 val numberLength = number.length
@@ -744,6 +744,7 @@ fun DialPadContent(
                                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                                         showOverflowMenu = true
                                     },
+                                    onPaste = ::replaceNumber,
                                     enableAnimations = enableAnimations
                                 )
                             }
@@ -1631,7 +1632,6 @@ fun DialPadContent(
                                                 Box(
                                                     modifier = Modifier
                                                         .weight(1f)
-//                                            .defaultMinSize(minHeight = if (number.isEmpty()) 64.dp else 0.dp)
                                                         .clip(MaterialTheme.shapes.large)
                                                         .animateContentSize(
                                                             animationSpec = spring(
@@ -1639,7 +1639,7 @@ fun DialPadContent(
                                                                 dampingRatio = Spring.DampingRatioMediumBouncy
                                                             )
                                                         )
-                                                        .padding(vertical = 8.dp),
+                                                        .padding(vertical = if (number.isEmpty()) 0.dp else 8.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
                                                     val numberLength = number.length
@@ -1663,6 +1663,7 @@ fun DialPadContent(
                                                             )
                                                             showOverflowMenu = true
                                                         },
+                                                        onPaste = ::replaceNumber,
                                                         enableAnimations = enableAnimations
                                                     )
                                                 }
@@ -2076,8 +2077,13 @@ internal fun DialpadNumberDisplay(
     cursorPosition: Int = number.length,
     onCursorPositionChange: (Int) -> Unit = {},
     onLongPress: () -> Unit = {},
+    onPaste: ((String) -> Unit)? = null,
     enableAnimations: Boolean
 ) {
+    if (number.isEmpty() && onPaste != null) {
+        DialpadEmptyNumberPaste(onPaste)
+        return
+    }
     val easeOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
     val textColor = MaterialTheme.colorScheme.onSurface
     val textStyle = MaterialTheme.typography.displaySmall.copy(

@@ -1525,7 +1525,7 @@ fun DialPadContent(
                                                         }
                                                     }
                                                     AnimatedVisibility(
-                                                        visible = showOverflowMenu,
+                                                        visible = showOverflowMenu && number.isNotEmpty(),
                                                         enter = slideInVertically(
                                                             initialOffsetY = { -it },
                                                             animationSpec = tween(
@@ -1664,6 +1664,8 @@ fun DialPadContent(
                                                             showOverflowMenu = true
                                                         },
                                                         onPaste = ::replaceNumber,
+                                                        pasteFromOverflow = showOverflowMenu,
+                                                        onDismissPasteOverflow = { showOverflowMenu = false },
                                                         enableAnimations = enableAnimations
                                                     )
                                                 }
@@ -2078,10 +2080,12 @@ internal fun DialpadNumberDisplay(
     onCursorPositionChange: (Int) -> Unit = {},
     onLongPress: () -> Unit = {},
     onPaste: ((String) -> Unit)? = null,
+    pasteFromOverflow: Boolean = false,
+    onDismissPasteOverflow: () -> Unit = {},
     enableAnimations: Boolean
 ) {
     if (number.isEmpty() && onPaste != null) {
-        DialpadEmptyNumberPaste(onPaste)
+        DialpadEmptyNumberPaste(onPaste, pasteFromOverflow, onDismissPasteOverflow)
         return
     }
     val easeOutExpo = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)

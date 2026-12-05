@@ -5,6 +5,11 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.net.Uri
 import android.os.PersistableBundle
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntRect
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.core.app.ApplicationProvider
 import org.junit.Assert.*
 import org.junit.Test
@@ -15,6 +20,19 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class DialpadClipboardSuggestionTest {
+    @Test fun `paste placement follows the touch and clamps at the edge`() {
+        val field = IntRect(50, 500, 300, 548)
+        val window = IntSize(350, 800)
+        val chip = IntSize(100, 40)
+        fun position(x: Float, y: Float) = PastePopupPosition(Offset(x, y), false, 8, 8)
+            .calculatePosition(field, window, LayoutDirection.Ltr, chip)
+
+        assertEquals(IntOffset(8, 472), position(2f, 20f))
+        assertEquals(IntOffset(120, 472), position(120f, 20f))
+        assertEquals(IntOffset(240, 464), position(240f, 12f))
+        assertEquals(IntOffset(242, 472), position(248f, 20f))
+    }
+
     @Test fun `manual paste keeps dialing codes and converts phone letters and post dial markers`() {
         assertEquals("+40215550197,123;4#", dialpadPasteNumber("tel:+40 21 555 0197P123W4#"))
         assertEquals("18003569377", dialpadPasteNumber("1-800-FLOWERS"))

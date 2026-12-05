@@ -211,6 +211,9 @@ fun DialPadContent(
         val logsViewModel: CallLogViewModel = koinActivityViewModel()
         val prefs = koinInject<PreferenceManager>()
         val settingsState by prefs.settingsChanged.collectAsStateWithLifecycle()
+        val callWidthSetting = remember(settingsState) {
+            prefs.getFloat(PreferenceManager.KEY_HANGUP_WIDTH, PreferenceManager.DEFAULT_HANGUP_WIDTH)
+        }
         val displayOrder by remember(settingsState) {
             mutableIntStateOf(prefs.getInt(PreferenceManager.KEY_CONTACT_DISPLAY_ORDER, 0))
         }
@@ -784,78 +787,83 @@ fun DialPadContent(
                                 }
                             }
                             // Action row — below the keys
-                            Row(
+                            BoxWithConstraints(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .weight(1.2f)
                                     .padding(vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                FadeScaleBox(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    visible = number.isNotEmpty()
-                                ) {
-                                    DialerActionExpressive(
-                                        onClick = {
-                                            navigator?.navigate(
-                                                ContactEditScreenDestination(
-                                                    initialPhone = number
+                                val sideActionSpace = 48.dp
+                                val actionGap = 4.dp
+                                val callWidth = hangupButtonGeometry(
+                                    (maxWidth - (sideActionSpace + actionGap) * 2).value, callWidthSetting,
+                                ).widthDp.dp
+                                Row(Modifier.fillMaxSize(), Arrangement.spacedBy(actionGap), Alignment.CenterVertically) {
+                                    FadeScaleBox(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
+                                        visible = number.isNotEmpty()
+                                    ) {
+                                        DialerActionExpressive(
+                                            onClick = {
+                                                navigator?.navigate(
+                                                    ContactEditScreenDestination(
+                                                        initialPhone = number
+                                                    )
                                                 )
-                                            )
-                                        },
-                                        icon = Icons.Default.PersonAdd,
-                                        contentDescription = stringResource(R.string.create_contact),
-                                        containerColor = Color.Transparent //MaterialTheme.colorScheme.surfaceContainerLow
-                                    )
-                                }
-                                DialerActionExpressive(
-                                    onClick = {
-                                        if (number.isNotEmpty()) {
-                                            initiateCall(number)
-                                        }
-                                    },
-                                    onLongClick = {
-                                        val pasteText = clipboard.getText()?.text
-                                            ?.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
-                                            ?: ""
-                                        if (number.isEmpty() && pasteText.isNotEmpty()) {
-                                            replaceNumber(pasteText)
-                                        } else if (number.isNotEmpty() && getCallingAccounts(context).size > 1) {
-                                            pendingSearchCallNumber = number
-                                            showSimPicker = true
-                                        } else {
-                                            clipboard.setText(AnnotatedString(number))
-                                        }
-                                    },
-                                    icon = DotDialerHandsetIcon,
-                                    contentDescription = stringResource(R.string.call),
-                                    containerColor = color_call_button,
-                                    contentColor = Color.White,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    isLarge = true
-                                )
-                                FadeScaleBox(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight(),
-                                    visible = number.isNotEmpty()
-                                ) {
+                                            },
+                                            icon = Icons.Default.PersonAdd,
+                                            contentDescription = stringResource(R.string.create_contact),
+                                            containerColor = Color.Transparent //MaterialTheme.colorScheme.surfaceContainerLow
+                                        )
+                                    }
                                     DialerActionExpressive(
-                                        onLongClick = {
-                                            replaceNumber("")
-                                        },
                                         onClick = {
-                                            backspaceAtCursor()
+                                            if (number.isNotEmpty()) {
+                                                initiateCall(number)
+                                            }
                                         },
-                                        icon = Icons.AutoMirrored.Outlined.Backspace,
-                                        contentDescription = stringResource(R.string.backspace),
-                                        containerColor = Color.Transparent //MaterialTheme.colorScheme.surfaceContainerLow
+                                        onLongClick = {
+                                            val pasteText = clipboard.getText()?.text
+                                                ?.filter { it.isDigit() || it == '+' || it == '*' || it == '#' }
+                                                ?: ""
+                                            if (number.isEmpty() && pasteText.isNotEmpty()) {
+                                                replaceNumber(pasteText)
+                                            } else if (number.isNotEmpty() && getCallingAccounts(context).size > 1) {
+                                                pendingSearchCallNumber = number
+                                                showSimPicker = true
+                                            } else {
+                                                clipboard.setText(AnnotatedString(number))
+                                            }
+                                        },
+                                        icon = DotDialerHandsetIcon,
+                                        contentDescription = stringResource(R.string.call),
+                                        containerColor = color_call_button,
+                                        contentColor = Color.White,
+                                        modifier = Modifier
+                                            .width(callWidth)
+                                            .fillMaxHeight(),
+                                        isLarge = true
                                     )
+                                    FadeScaleBox(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .fillMaxHeight(),
+                                        visible = number.isNotEmpty()
+                                    ) {
+                                        DialerActionExpressive(
+                                            onLongClick = {
+                                                replaceNumber("")
+                                            },
+                                            onClick = {
+                                                backspaceAtCursor()
+                                            },
+                                            icon = Icons.AutoMirrored.Outlined.Backspace,
+                                            contentDescription = stringResource(R.string.backspace),
+                                            containerColor = Color.Transparent //MaterialTheme.colorScheme.surfaceContainerLow
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1406,6 +1414,8 @@ fun DialPadContent(
                         }
                         }
                             }
+                        val panelInset = 12.dp
+                        val keysInset = 8.dp
                         // ── Dialpad card — hides with animation when search is active ──
                         AnimatedVisibility(
                             visible = isDialpadVisible,
@@ -1439,7 +1449,7 @@ fun DialPadContent(
                                 contentAlignment = Alignment.BottomCenter,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 12.dp)
+                                    .padding(horizontal = panelInset)
                             ) {
                                 // Scale based on the SMALLER of width-derived and height-derived factors
                                 // so the dialpad always fits on screen regardless of device size.
@@ -1453,7 +1463,6 @@ fun DialPadContent(
                                 val keyWidth: Dp = (108 * scaleFactor).dp
                                 val keyHeight: Dp = (56 * scaleFactor).dp //58
 //                                val actionSize: Dp = (64 * scaleFactor).dp
-                                val callW: Dp = (108 * scaleFactor).dp
                                 val callH: Dp = (58 * scaleFactor).dp
                                 val spacing = if (isBottomSheet && !keypadOnly) 8 else 6
                                 val keySpacing: Dp = (spacing * scaleFactor).dp //8
@@ -1472,7 +1481,7 @@ fun DialPadContent(
                                         val topBottom = if (isBottomSheet && !keypadOnly) 16 else 8
                                         Column(
                                             modifier = Modifier.padding(
-                                                horizontal = 8.dp,
+                                                horizontal = keysInset,
                                                 vertical = (topBottom * scaleFactor).coerceIn(6f, 16f).dp
                                             ),
                                             horizontalAlignment = Alignment.CenterHorizontally,
@@ -1729,13 +1738,15 @@ fun DialPadContent(
 
                                             // Action row
                                             val top = if (isBottomSheet) 6.dp else 1.dp
-                                            Row(
+                                            BoxWithConstraints(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .padding(start = 16.dp, end = 16.dp, top = top),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.Center
+                                                    .padding(
+                                                        horizontal = CALL_ACTION_CONTROLS_INSET_DP.dp - panelInset - keysInset,
+                                                    ).padding(top = top),
+                                                contentAlignment = Alignment.Center,
                                             ) {
+                                                val callWidth = hangupButtonGeometry(maxWidth.value, callWidthSetting).widthDp.dp
                                                 val lgBackdrop = LocalLiquidGlassBackdrop.current
                                                 val lgDialpadEnabled = remember(settingsState) {
                                                     prefs.getBoolean(PreferenceManager.KEY_LIQUID_GLASS, false) &&
@@ -1772,7 +1783,7 @@ fun DialPadContent(
                                                     containerColor = color_call_button,
                                                     contentColor = Color.White,
                                                     modifier = Modifier
-                                                        .width(callW)
+                                                        .width(callWidth)
                                                         .height(callH),
                                                     isLarge = true,
                                                     liquidGlassBackdrop = lgBackdrop,

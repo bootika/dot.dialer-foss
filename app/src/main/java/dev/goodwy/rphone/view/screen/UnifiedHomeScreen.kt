@@ -1048,12 +1048,20 @@ fun UnifiedHomeScreen(
                         }
                     }
                 }
-                if (!browseContacts && filteredRecents.isNotEmpty()) {
+                val hasVisibleRecents = !browseContacts && filteredRecents.isNotEmpty()
+                val hasVisibleContacts = searchQuery.isNotBlank() && sections.contacts.isNotEmpty()
+                val temporaryNumber = externalDialNumber?.takeIf {
+                    !browseContacts && !externalSearchPending &&
+                        sections.recents.isEmpty() && sections.contacts.isEmpty()
+                }
+                if (hasVisibleRecents || temporaryNumber != null) {
                     item(key = "recents-title") {
                         HomeSectionHeader(
                             title = stringResource(R.string.recents),
                         )
                     }
+                }
+                if (hasVisibleRecents) {
                     itemsIndexed(
                         recentRows,
                         key = { _, item -> item.document.key },
@@ -1262,12 +1270,6 @@ fun UnifiedHomeScreen(
                     }
                 }
 
-                val hasVisibleRecents = !browseContacts && filteredRecents.isNotEmpty()
-                val hasVisibleContacts = searchQuery.isNotBlank() && sections.contacts.isNotEmpty()
-                val temporaryNumber = externalDialNumber?.takeIf {
-                    !browseContacts && !externalSearchPending &&
-                        sections.recents.isEmpty() && sections.contacts.isEmpty()
-                }
                 if (temporaryNumber != null) {
                     item(key = "external-dial-number") {
                         val addContact = {
@@ -1309,7 +1311,6 @@ fun UnifiedHomeScreen(
                                         ContactNumberMenuAction.WhatsApp, ContactNumberMenuAction.CopyIdentity)[action], temporaryNumber)
                                 }
                             },
-                            isFirstInSection = true,
                             isLastInSection = true,
                             contactNameSize = contactNameSize,
                             avatarSize = contactAvatarSize,

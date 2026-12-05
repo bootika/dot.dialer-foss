@@ -1003,92 +1003,6 @@ fun ContactDetailsScreen(
                                 }
                             }
 
-                            // Call Notes section (between Contact Info and Recent Activity)
-                            item {
-                                var refreshTrigger by remember { mutableIntStateOf(0) }
-
-                                // Get a list of all the contact's phone numbers
-                                val phoneNumbersList = remember(contact) {
-                                    contact?.phoneDetails?.map { it.number }
-                                        ?: if (phoneNumber != null && phoneNumber != unknownLabel) {
-                                            listOf(phoneNumber)
-                                        } else {
-                                            emptyList()
-                                        }
-                                }
-
-                                // Get all the notes for all issues
-                                val allNotes = remember(contact, refreshTrigger) {
-                                    if (phoneNumbersList.isNotEmpty()) {
-                                        NoteManager.getAllNotesForNumbers(context, phoneNumbersList)
-                                    } else {
-                                        emptyMap()
-                                    }
-                                }
-                                // Refresh after closing the editor
-                                LaunchedEffect(showNoteEditor) {
-                                    if (!showNoteEditor) {
-                                        refreshTrigger++
-                                    }
-                                }
-
-                                ContactNotesCategoryCard {
-                                    if (allNotes.isEmpty()) {
-                                        // No notes—display the "Add" button
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .background(
-                                                    color = cardColor,
-                                                    shape = MaterialTheme.shapes.extraLarge.copy(
-                                                        topStart = CornerSize(cardCornerExtraSmall),
-                                                        topEnd = CornerSize(cardCornerExtraSmall)
-                                                    )
-                                                )
-                                                .combinedClickable(
-                                                    onClick = {
-                                                        if ((currentContact?.phoneNumbers?.size ?: 0) > 1) showAddCallNotePicker =
-                                                            true
-                                                        else if (displayPhone != unknownLabel) initiateAddCallNote(
-                                                            displayPhone
-                                                        )
-                                                    }
-                                                )
-                                                .padding(vertical = 16.dp, horizontal = 24.dp)
-                                        ) {
-                                            Text(
-                                                text = "+ " + stringResource(R.string.add_note),
-                                                style = MaterialTheme.typography.bodyMedium.copy(
-                                                    color = MaterialTheme.colorScheme.accentText
-                                                )
-                                            )
-                                        }
-                                    } else {
-                                        // Here is a list of all notes
-                                        allNotes.forEach { (number, noteContent) ->
-                                            RillListItem(
-                                                headline = number,
-                                                supporting = noteContent,
-                                                leadingIcon = Icons.AutoMirrored.Outlined.StickyNote2,
-                                                onClick = {
-                                                    editingNoteNumber = number
-                                                    showNoteEditor = true
-                                                },
-                                                onLongClick = {
-                                                    if (noteContent.isNotBlank()) {
-                                                        val clipboard =
-                                                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                        clipboard.setPrimaryClip(
-                                                            ClipData.newPlainText("Phone number", noteContent)
-                                                        )
-                                                    }
-                                                }
-                                            )
-                                        }
-                                    }
-                                }
-                            }
-
                             if (contactNotes?.isNotBlank() == true) {
                                 item {
                                     ContactDetailsCategoryCard(title = stringResource(R.string.notes_contact)) {
@@ -1236,6 +1150,92 @@ fun ContactDetailsScreen(
                                                     Text(stringResource(R.string.show_full_history))
                                                 }
                                             }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Call Notes
+                            item {
+                                var refreshTrigger by remember { mutableIntStateOf(0) }
+
+                                // Get a list of all the contact's phone numbers
+                                val phoneNumbersList = remember(contact) {
+                                    contact?.phoneDetails?.map { it.number }
+                                        ?: if (phoneNumber != null && phoneNumber != unknownLabel) {
+                                            listOf(phoneNumber)
+                                        } else {
+                                            emptyList()
+                                        }
+                                }
+
+                                // Get all the notes for all issues
+                                val allNotes = remember(contact, refreshTrigger) {
+                                    if (phoneNumbersList.isNotEmpty()) {
+                                        NoteManager.getAllNotesForNumbers(context, phoneNumbersList)
+                                    } else {
+                                        emptyMap()
+                                    }
+                                }
+                                // Refresh after closing the editor
+                                LaunchedEffect(showNoteEditor) {
+                                    if (!showNoteEditor) {
+                                        refreshTrigger++
+                                    }
+                                }
+
+                                ContactNotesCategoryCard {
+                                    if (allNotes.isEmpty()) {
+                                        // No notes—display the "Add" button
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .background(
+                                                    color = cardColor,
+                                                    shape = MaterialTheme.shapes.extraLarge.copy(
+                                                        topStart = CornerSize(cardCornerExtraSmall),
+                                                        topEnd = CornerSize(cardCornerExtraSmall)
+                                                    )
+                                                )
+                                                .combinedClickable(
+                                                    onClick = {
+                                                        if ((currentContact?.phoneNumbers?.size ?: 0) > 1) showAddCallNotePicker =
+                                                            true
+                                                        else if (displayPhone != unknownLabel) initiateAddCallNote(
+                                                            displayPhone
+                                                        )
+                                                    }
+                                                )
+                                                .padding(vertical = 16.dp, horizontal = 24.dp)
+                                        ) {
+                                            Text(
+                                                text = "+ " + stringResource(R.string.add_note),
+                                                style = MaterialTheme.typography.bodyMedium.copy(
+                                                    color = MaterialTheme.colorScheme.accentText
+                                                )
+                                            )
+                                        }
+                                    } else {
+                                        // Here is a list of all notes
+                                        allNotes.forEach { (number, noteContent) ->
+                                            RillListItem(
+                                                headline = number,
+                                                supporting = noteContent,
+                                                leadingIcon = Icons.AutoMirrored.Outlined.StickyNote2,
+                                                onClick = {
+                                                    editingNoteNumber = number
+                                                    showNoteEditor = true
+                                                },
+                                                onLongClick = {
+                                                    if (noteContent.isNotBlank()) {
+                                                        val clipboard =
+                                                            context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                        clipboard.setPrimaryClip(
+                                                            ClipData.newPlainText("Phone number", noteContent)
+                                                        )
+                                                    }
+                                                }
+                                            )
                                         }
                                     }
                                 }
@@ -1827,95 +1827,6 @@ fun ContactDetailsScreen(
                             }
                         }
 
-                        // Call Notes section (between Contact Info and Recent Activity)
-                        item {
-                            var refreshTrigger by remember { mutableIntStateOf(0) }
-
-                            // Get a list of all the contact's phone numbers
-                            val phoneNumbersList = remember(contact) {
-                                contact?.phoneDetails?.map { it.number }
-                                    ?: if (phoneNumber != null && phoneNumber != unknownLabel) {
-                                        listOf(phoneNumber)
-                                    } else {
-                                        emptyList()
-                                    }
-                            }
-
-                            // Get all the notes for all issues
-                            val allNotes = remember(contact, refreshTrigger) {
-                                if (phoneNumbersList.isNotEmpty()) {
-                                    NoteManager.getAllNotesForNumbers(context, phoneNumbersList)
-                                } else {
-                                    emptyMap()
-                                }
-                            }
-                            // Refresh after closing the editor
-                            LaunchedEffect(showNoteEditor) {
-                                if (!showNoteEditor) {
-                                    refreshTrigger++
-                                }
-                            }
-
-                            ContactNotesCategoryCard {
-                                if (allNotes.isEmpty()) {
-                                    // No notes—display the "Add" button
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(
-                                                color = cardColor,
-                                                shape = MaterialTheme.shapes.extraLarge.copy(
-                                                    topStart = CornerSize(cardCornerExtraSmall),
-                                                    topEnd = CornerSize(cardCornerExtraSmall)
-                                                )
-                                            )
-                                            .combinedClickable(
-                                                onClick = {
-                                                    if ((currentContact?.phoneNumbers?.size ?: 0) > 1) showAddCallNotePicker =
-                                                        true
-                                                    else if (displayPhone != unknownLabel) initiateAddCallNote(
-                                                        displayPhone
-                                                    )
-                                                }
-                                            )
-                                            .padding(vertical = 16.dp, horizontal = 24.dp)
-                                    ) {
-                                        Text(
-                                            text = "+ " + stringResource(R.string.add_note),
-                                            style = MaterialTheme.typography.bodyMedium.copy(
-                                                color = MaterialTheme.colorScheme.accentText
-                                            )
-                                        )
-                                    }
-                                } else {
-                                    // Here is a list of all notes
-                                    allNotes.forEach { (number, noteContent) ->
-                                        RillListItem(
-                                            headline = number,
-                                            supporting = noteContent,
-                                            leadingIcon = Icons.AutoMirrored.Outlined.StickyNote2,
-                                            onClick = {
-                                                editingNoteNumber = number
-                                                showNoteEditor = true
-                                            },
-                                            onLongClick = {
-                                                if (noteContent.isNotBlank()) {
-                                                    val clipboard =
-                                                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                                    clipboard.setPrimaryClip(
-                                                        ClipData.newPlainText(
-                                                            "Phone number",
-                                                            noteContent
-                                                        )
-                                                    )
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-
                         if (contactNotes?.isNotBlank() == true) {
                             item {
                                 ContactDetailsCategoryCard(title = stringResource(R.string.notes_contact)) {
@@ -2065,6 +1976,95 @@ fun ContactDetailsScreen(
                                                 Text(stringResource(R.string.show_full_history))
                                             }
                                         }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Call Notes
+                        item {
+                            var refreshTrigger by remember { mutableIntStateOf(0) }
+
+                            // Get a list of all the contact's phone numbers
+                            val phoneNumbersList = remember(contact) {
+                                contact?.phoneDetails?.map { it.number }
+                                    ?: if (phoneNumber != null && phoneNumber != unknownLabel) {
+                                        listOf(phoneNumber)
+                                    } else {
+                                        emptyList()
+                                    }
+                            }
+
+                            // Get all the notes for all issues
+                            val allNotes = remember(contact, refreshTrigger) {
+                                if (phoneNumbersList.isNotEmpty()) {
+                                    NoteManager.getAllNotesForNumbers(context, phoneNumbersList)
+                                } else {
+                                    emptyMap()
+                                }
+                            }
+                            // Refresh after closing the editor
+                            LaunchedEffect(showNoteEditor) {
+                                if (!showNoteEditor) {
+                                    refreshTrigger++
+                                }
+                            }
+
+                            ContactNotesCategoryCard {
+                                if (allNotes.isEmpty()) {
+                                    // No notes—display the "Add" button
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .background(
+                                                color = cardColor,
+                                                shape = MaterialTheme.shapes.extraLarge.copy(
+                                                    topStart = CornerSize(cardCornerExtraSmall),
+                                                    topEnd = CornerSize(cardCornerExtraSmall)
+                                                )
+                                            )
+                                            .combinedClickable(
+                                                onClick = {
+                                                    if ((currentContact?.phoneNumbers?.size ?: 0) > 1) showAddCallNotePicker =
+                                                        true
+                                                    else if (displayPhone != unknownLabel) initiateAddCallNote(
+                                                        displayPhone
+                                                    )
+                                                }
+                                            )
+                                            .padding(vertical = 16.dp, horizontal = 24.dp)
+                                    ) {
+                                        Text(
+                                            text = "+ " + stringResource(R.string.add_note),
+                                            style = MaterialTheme.typography.bodyMedium.copy(
+                                                color = MaterialTheme.colorScheme.accentText
+                                            )
+                                        )
+                                    }
+                                } else {
+                                    // Here is a list of all notes
+                                    allNotes.forEach { (number, noteContent) ->
+                                        RillListItem(
+                                            headline = number,
+                                            supporting = noteContent,
+                                            leadingIcon = Icons.AutoMirrored.Outlined.StickyNote2,
+                                            onClick = {
+                                                editingNoteNumber = number
+                                                showNoteEditor = true
+                                            },
+                                            onLongClick = {
+                                                if (noteContent.isNotBlank()) {
+                                                    val clipboard =
+                                                        context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                                                    clipboard.setPrimaryClip(
+                                                        ClipData.newPlainText(
+                                                            "Phone number",
+                                                            noteContent
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                        )
                                     }
                                 }
                             }

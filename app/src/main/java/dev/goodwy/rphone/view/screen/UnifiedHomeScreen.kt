@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -78,6 +79,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -99,6 +104,9 @@ import com.ramcosta.composedestinations.generated.destinations.DialPadScreenDest
 import com.ramcosta.composedestinations.generated.destinations.SettingsScreenDestination
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dev.goodwy.rphone.R
+import dev.goodwy.rphone.liquidglass.LocalLiquidGlassBackdrop
+import dev.goodwy.rphone.liquidglass.backdrops.layerBackdrop
+import dev.goodwy.rphone.liquidglass.backdrops.rememberLayerBackdrop
 import dev.goodwy.rphone.controller.CallLogViewModel
 import dev.goodwy.rphone.controller.ContactsViewModel
 import dev.goodwy.rphone.controller.util.PreferenceManager
@@ -248,13 +256,20 @@ fun UnifiedHomeScreen(
     val expandedListDetails = remember(settingsVersion) { prefs.expandedListDetails() }
 
     var query by remember { mutableStateOf("") }
-    val searchQuery = externalDialNumber ?: query
     val actionableNumber = remember(query) { actionableDialQuery(query) }
     val showSearchQuickActions = actionableNumber != null && externalDialNumber == null
     var browseContacts by rememberSaveable { mutableStateOf(false) }
     var showDialpad by remember { mutableStateOf(false) }
     var externalKeypadOpen by rememberSaveable(externalDialNumber) { mutableStateOf(externalDialNumber != null) }
     fun closeExternalKeypad() { externalKeypadOpen = false }
+    val dismissKeypadOnScroll = remember(externalDialNumber) {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (source == NestedScrollSource.UserInput && available.y < 0f) closeExternalKeypad()
+                return Offset.Zero
+            }
+        }
+    }
     var showCallFilter by remember { mutableStateOf(false) }
     var selectedCallFilter by remember { mutableStateOf(CallLogFilter.All) }
     var showFavoritePicker by remember { mutableStateOf(false) }
@@ -374,37 +389,32 @@ fun UnifiedHomeScreen(
         }
     }
     val emptySections = remember { DotDialerHomeSections(emptyList(), emptyList()) }
-    val searchResult by produceState(
-        initialValue = "" to emptySections,
-        searchQuery,
-        externalDialNumber,
+    val sections by produceState(
+        initialValue = emptySections,
+        query,
         searchIndex,
         normalizeDiacritics,
         repeatContactsInSearchResults,
         contacts,
     ) {
-        if (searchQuery.isNotBlank()) delay(HOME_SEARCH_DEBOUNCE_MILLIS)
-        value = searchQuery to withContext(Dispatchers.Default) {
+        if (query.isNotBlank()) delay(HOME_SEARCH_DEBOUNCE_MILLIS)
+        value = withContext(Dispatchers.Default) {
             DotDialerHomeDirectory.sections(
                 index = searchIndex,
-                query = if (externalDialNumber == null) searchQuery else "",
+                query = query,
                 foldDiacritics = normalizeDiacritics,
                 repeatContactsInSearchResults = repeatContactsInSearchResults,
                 contactOrder = contacts.withIndex().associate { (index, contact) ->
                     contact.id to index
                 },
                 visibleContactIds = contacts.mapTo(mutableSetOf(), Contact::id),
-            ).let { sections -> externalDialNumber?.let(sections::forExternalNumber) ?: sections }
+            )
         }
     }
-    val (matchedQuery, matchedSections) = searchResult
-    val externalSearchPending = externalDialNumber != null &&
-        (matchedQuery != searchQuery || contactsLoading || callLogsLoading)
-    val sections = if (externalSearchPending) emptySections else matchedSections
-    val filteredRecents = remember(sections.recents, selectedCallFilter, externalDialNumber) {
+    val filteredRecents = remember(sections.recents, selectedCallFilter) {
         sections.recents.filter { document ->
             val call = (document.payload as DotDialerSearchPayload.CallResult).call
-            externalDialNumber != null || callMatchesFilter(call, selectedCallFilter)
+            callMatchesFilter(call, selectedCallFilter)
         }
     }
     val recentRows = remember(filteredRecents, contactsById, contactsByPhone, configuration, displayOrder) {
@@ -931,20 +941,6 @@ fun UnifiedHomeScreen(
                 )
             }
         },
-        bottomBar = {
-            if (externalKeypadOpen && externalDialNumber != null) {
-                val windowHeightPx = LocalWindowInfo.current.containerSize.height
-                val windowHeight = with(LocalDensity.current) { windowHeightPx.toDp() }
-                Box(Modifier.fillMaxWidth().height((windowHeight * 0.53f).coerceAtMost(400.dp))) {
-                    DialPadContent(
-                        initialNumber = externalDialNumber,
-                        navigator = navigator,
-                        isBottomSheet = true,
-                        keypadOnly = true,
-                    )
-                }
-            }
-        },
         floatingActionButton = {
             if (!externalKeypadOpen) {
             DialpadFloatingActionButton(
@@ -997,9 +993,13 @@ fun UnifiedHomeScreen(
                     modifier = Modifier.fillMaxSize().padding(padding),
                 ) {
                     Box(modifier = Modifier.fillMaxSize()) {
+                        val homeBackdrop = rememberLayerBackdrop()
                         LazyColumn(
                         state = listState,
-                        modifier = Modifier.fillMaxSize(),
+                        modifier = Modifier.fillMaxSize().then(
+                            if (externalKeypadOpen) Modifier.layerBackdrop(homeBackdrop)
+                                .nestedScroll(dismissKeypadOnScroll) else Modifier,
+                        ),
                         contentPadding = PaddingValues(
                             top = if (showSearchQuickActions) 94.dp else 12.dp,
                             bottom = 112.dp,
@@ -1039,7 +1039,7 @@ fun UnifiedHomeScreen(
                     }
                 }
 
-                if (!browseContacts && searchQuery.isBlank() && !editFavorites && !showHomeTour &&
+                if (externalDialNumber == null && !browseContacts && query.isBlank() && !editFavorites && !showHomeTour &&
                     filteredRecents.isNotEmpty() && prefs.getBoolean(PreferenceManager.KEY_HOME_UI_TOUR_SHOWN, true)
                 ) {
                     item(key = "recording-discovery") {
@@ -1049,12 +1049,58 @@ fun UnifiedHomeScreen(
                     }
                 }
                 val hasVisibleRecents = !browseContacts && filteredRecents.isNotEmpty()
-                val hasVisibleContacts = searchQuery.isNotBlank() && sections.contacts.isNotEmpty()
-                val temporaryNumber = externalDialNumber?.takeIf {
-                    !browseContacts && !externalSearchPending &&
-                        sections.recents.isEmpty() && sections.contacts.isEmpty()
+                val hasVisibleContacts = query.isNotBlank() && sections.contacts.isNotEmpty()
+                val pickedNumber = externalDialNumber?.takeUnless { browseContacts }
+                if (pickedNumber != null) {
+                    item(key = "external-dial-title") {
+                        HomeSectionHeader(stringResource(R.string.home_external_number))
+                    }
+                    item(key = "external-dial-number") {
+                        val contact = pickedNumber.takeUnless { number -> number.any { it in "*#,;" } }
+                            ?.let(SearchTextNormalizer::phoneIdentityKey)?.let(contactsByPhone::get)
+                        val matchedCall = (sections.forExternalNumber(pickedNumber).recents.firstOrNull()?.payload
+                            as? DotDialerSearchPayload.CallResult)?.call
+                        val displayName = contact?.let { getDisplayName(it, displayOrder) }
+                            ?: matchedCall?.name?.takeUnless { it.isBlank() || it == matchedCall.number }
+                        val openContact: () -> Unit = {
+                            closeExternalKeypad()
+                            if (contact == null) navigator.navigateToNewContact(pickedNumber, null)
+                            else navigator.navigate(ContactDetailsScreenDestination(contactId = contact.id))
+                        }
+                        val runAction: (Int) -> Unit = { action ->
+                            closeExternalKeypad()
+                            performHomeAction(action, context, pickedNumber, { call(it) }, openContact)
+                        }
+                        HomeResultRow(
+                            title = displayName ?: pickedNumber,
+                            subtitle = pickedNumber.takeIf { displayName != null },
+                            photoUri = contact?.let { canonicalContactPhotoUri(it, contactsByPhone) },
+                            simContactId = contact?.id,
+                            phoneNumber = pickedNumber,
+                            avatarColorSeed = pickedNumber,
+                            swipeEnabled = swipeEnabled,
+                            swipeRightAction = swipeRightAction.takeUnless { it == PreferenceManager.SWIPE_ACTION_DELETE_ENTRY }
+                                ?: PreferenceManager.SWIPE_ACTION_NONE,
+                            swipeLeftAction = swipeLeftAction.takeUnless { it == PreferenceManager.SWIPE_ACTION_DELETE_ENTRY }
+                                ?: PreferenceManager.SWIPE_ACTION_NONE,
+                            haptics = haptics,
+                            hapticsStrength = hapticsStrength,
+                            hapticsIntensity = hapticsIntensity,
+                            onAction = {
+                                statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Swipe)
+                                runAction(it)
+                            },
+                            onAvatarClick = openContact,
+                            onClick = { closeExternalKeypad(); call(pickedNumber, directTap = true) },
+                            isLastInSection = true,
+                            contactNameSize = contactNameSize,
+                            avatarSize = contactAvatarSize,
+                            expandedListDetails = expandedListDetails,
+                        )
+                    }
+                    if (hasVisibleRecents) item(key = "external-dial-gap") { Spacer(Modifier.height(12.dp)) }
                 }
-                if (hasVisibleRecents || temporaryNumber != null) {
+                if (hasVisibleRecents) {
                     item(key = "recents-title") {
                         HomeSectionHeader(
                             title = stringResource(R.string.recents),
@@ -1068,7 +1114,6 @@ fun UnifiedHomeScreen(
                         contentType = { _, _ -> "recent" },
                     ) { index, row ->
                         val callEntry = row.call
-                        val actionNumber = externalDialNumber ?: callEntry.number
                         val contact = row.contact
                         val toggleSelection = {
                             selectedRecentIds = if (callEntry.id in selectedRecentIds) {
@@ -1106,7 +1151,7 @@ fun UnifiedHomeScreen(
                                 performHomeAction(
                                     action = action,
                                     context = context,
-                                    number = actionNumber,
+                                    number = callEntry.number,
                                     onDeleteEntry = { callLogViewModel.deleteCallLogsByIds(listOf(callEntry.id)) },
                                     onCall = { call(it) },
                                     onContact = {
@@ -1142,7 +1187,7 @@ fun UnifiedHomeScreen(
                                 else performHomeAction(
                                     action = recentTapAction,
                                     context = context,
-                                    number = actionNumber,
+                                    number = callEntry.number,
                                     onCall = { call(it, directTap = true) },
                                     onContact = {
                                         navigator.navigate(ContactDetailsScreenDestination(
@@ -1165,7 +1210,7 @@ fun UnifiedHomeScreen(
                             } else null,
                         )
                     }
-                    if (searchQuery.isBlank()) {
+                    if (query.isBlank()) {
                         item(key = "view-all-contacts") {
                             HomeViewContactsButton(
                                 onClick = {
@@ -1182,7 +1227,7 @@ fun UnifiedHomeScreen(
                     }
                 }
 
-                if (searchQuery.isNotBlank() && sections.contacts.isNotEmpty()) {
+                if (query.isNotBlank() && sections.contacts.isNotEmpty()) {
                     item(key = "contacts-title") {
                         Spacer(Modifier.height(14.dp))
                         HomeSectionHeader(title = stringResource(R.string.contacts))
@@ -1193,7 +1238,7 @@ fun UnifiedHomeScreen(
                         contentType = { _, _ -> "contact" },
                     ) { index, document ->
                         val contact = (document.payload as DotDialerSearchPayload.ContactResult).contact
-                        val phoneNumber = externalDialNumber ?: primaryNumber(contact)
+                        val phoneNumber = primaryNumber(contact)
                         HomeResultRow(
                             quickActionsOnTap = recentTapAction == dev.goodwy.rphone.controller.util.HOME_TAP_QUICK_ACTIONS && selectedRecentIds.isEmpty() && selectedContactIds.isEmpty() && phoneNumber != null,
                             onQuickActionsOpen = { closeExternalKeypad(); prefs.requireFeature(io.github.bootika.dotdialer.core.license.PlanFeature.CALL_PRODUCTIVITY) },
@@ -1270,54 +1315,7 @@ fun UnifiedHomeScreen(
                     }
                 }
 
-                if (temporaryNumber != null) {
-                    item(key = "external-dial-number") {
-                        val addContact = {
-                            closeExternalKeypad()
-                            navigator.navigateToNewContact(temporaryNumber, null)
-                        }
-                        val runAction: (Int, Boolean) -> Unit = { action, directTap ->
-                            closeExternalKeypad()
-                            performHomeAction(action, context, temporaryNumber, { call(it, directTap) }, addContact)
-                        }
-                        HomeResultRow(
-                            title = temporaryNumber,
-                            subtitle = null,
-                            photoUri = null,
-                            phoneNumber = temporaryNumber,
-                            avatarColorSeed = temporaryNumber,
-                            swipeEnabled = swipeEnabled,
-                            swipeRightAction = swipeRightAction.takeUnless { it == PreferenceManager.SWIPE_ACTION_DELETE_ENTRY }
-                                ?: PreferenceManager.SWIPE_ACTION_NONE,
-                            swipeLeftAction = swipeLeftAction.takeUnless { it == PreferenceManager.SWIPE_ACTION_DELETE_ENTRY }
-                                ?: PreferenceManager.SWIPE_ACTION_NONE,
-                            haptics = haptics,
-                            hapticsStrength = hapticsStrength,
-                            hapticsIntensity = hapticsIntensity,
-                            onAction = {
-                                statistics.record(io.github.bootika.dotdialer.observability.DailyProductReport.Event.Swipe)
-                                runAction(it, false)
-                            },
-                            onAvatarClick = addContact,
-                            onClick = { runAction(recentTapAction, true) },
-                            quickActionsOnTap = recentTapAction == dev.goodwy.rphone.controller.util.HOME_TAP_QUICK_ACTIONS,
-                            onQuickActionsOpen = {
-                                closeExternalKeypad()
-                                prefs.requireFeature(io.github.bootika.dotdialer.core.license.PlanFeature.CALL_PRODUCTIVITY)
-                            },
-                            onQuickAction = { action ->
-                                if (prefs.requireFeature(io.github.bootika.dotdialer.core.license.PlanFeature.CALL_PRODUCTIVITY)) {
-                                    runContactNumberAction(listOf(ContactNumberMenuAction.Call, ContactNumberMenuAction.Message,
-                                        ContactNumberMenuAction.WhatsApp, ContactNumberMenuAction.CopyIdentity)[action], temporaryNumber)
-                                }
-                            },
-                            isLastInSection = true,
-                            contactNameSize = contactNameSize,
-                            avatarSize = contactAvatarSize,
-                            expandedListDetails = expandedListDetails,
-                        )
-                    }
-                } else if (!hasVisibleRecents && !hasVisibleContacts && !showSearchQuickActions && !externalSearchPending) {
+                if (pickedNumber == null && !hasVisibleRecents && !hasVisibleContacts && !showSearchQuickActions) {
                     item(key = "empty") {
                         Text(
                             text = stringResource(R.string.no_results),
@@ -1328,6 +1326,16 @@ fun UnifiedHomeScreen(
                     }
                 }
                         }
+                    if (externalKeypadOpen && externalDialNumber != null) {
+                        val windowHeightPx = LocalWindowInfo.current.containerSize.height
+                        val windowHeight = with(LocalDensity.current) { windowHeightPx.toDp() }
+                        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .height((windowHeight * 0.53f).coerceAtMost(400.dp)).consumeWindowInsets(padding)) {
+                            CompositionLocalProvider(LocalLiquidGlassBackdrop provides homeBackdrop) {
+                                DialPadContent(externalDialNumber, navigator, isBottomSheet = true, keypadOnly = true)
+                            }
+                        }
+                    }
                     actionableNumber?.takeIf { showSearchQuickActions }?.let { number ->
                         PhoneSearchQuickActions(
                             onCall = { call(number) },

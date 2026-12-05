@@ -866,7 +866,8 @@ fun DialPadContent(
             // Prevent keyboard from auto-opening on composition
             LaunchedEffect(Unit) { focusManager.clearFocus() }
 
-            val dialpadBackdrop = rememberLayerBackdrop()
+            val localDialpadBackdrop = rememberLayerBackdrop()
+            val dialpadBackdrop = if (keypadOnly) LocalLiquidGlassBackdrop.current ?: localDialpadBackdrop else localDialpadBackdrop
             var isDialpadVisible by remember { mutableStateOf(true) }
             val pillNav = remember { prefs.getBoolean(PreferenceManager.KEY_PILL_NAV, false) }
 
@@ -1444,9 +1445,7 @@ fun DialPadContent(
                                 // so the dialpad always fits on screen regardless of device size.
                                 val availableWidth = maxWidth.value
 
-                                // Height budget: total screen height minus search bar (~64dp) minus spacing (~24dp)
-                                // The dialpad card needs: header(~56dp) + 4 key rows + action row(~72dp) + padding(~40dp)
-                                // Reference key height = 68dp, so 4 rows = 272dp + overhead ~168dp = ~440dp total card
+                                // In the Home keypad, weighted key rows leave room for the header and call action.
                                 val scaleFactor = if (keypadOnly) {
                                     minOf(availableWidth / 360f, (screenHeight.value - 44f) / 400f).coerceIn(0.35f, 1f)
                                 } else dialpadPanelScale(availableWidth, screenHeight.value)
@@ -1456,7 +1455,7 @@ fun DialPadContent(
 //                                val actionSize: Dp = (64 * scaleFactor).dp
                                 val callW: Dp = (108 * scaleFactor).dp
                                 val callH: Dp = (58 * scaleFactor).dp
-                                val spacing = if (isBottomSheet) 8 else 6
+                                val spacing = if (isBottomSheet && !keypadOnly) 8 else 6
                                 val keySpacing: Dp = (spacing * scaleFactor).dp //8
 
                                 val dialpadEffect = rememberDialpadEffectState(prefs)
@@ -1470,7 +1469,7 @@ fun DialPadContent(
                                 )
                                 CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
                                     val dialpadContent: @Composable () -> Unit = {
-                                        val topBottom = if (isBottomSheet) 16 else 8
+                                        val topBottom = if (isBottomSheet && !keypadOnly) 16 else 8
                                         Column(
                                             modifier = Modifier.padding(
                                                 horizontal = 8.dp,
@@ -1702,7 +1701,8 @@ fun DialPadContent(
 
                                             keys.forEach { row ->
                                                 Row(
-                                                    modifier = Modifier.fillMaxWidth(),
+                                                    modifier = Modifier.fillMaxWidth()
+                                                        .then(if (keypadOnly) Modifier.weight(1f, fill = false) else Modifier),
                                                     horizontalArrangement = Arrangement.SpaceEvenly
                                                 ) {
                                                     row.forEach { key ->

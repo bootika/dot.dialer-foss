@@ -243,8 +243,17 @@ internal class WhatsAppAvatarSyncProcessor(
     suspend fun scanWhatsApp() = withContext(Dispatchers.IO) { lock.withLock {
         val account=currentAccount() ?: return@withLock
         if(!featureAllowed()) return@withLock
-        ManualNotificationAvatarScan(contacts,reviews,{ featureAllowed() && currentAccount()==account },
-            { p,n,t -> capture(p,n,t,manual=true) },::queueReview,::queueAmbiguous).run(account)
+        try {
+            val saved = ManualNotificationAvatarScan(contacts,reviews,{ featureAllowed() && currentAccount()==account },
+                { p,n,t -> capture(p,n,t,manual=true) },::queueReview,::queueAmbiguous).run(account)
+            if (!saved) record(account, "processing_failed")
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: SecurityException) {
+            reportFailure(account, "permission_missing", error)
+        } catch (error: Exception) {
+            reportFailure(account, "processing_failed", error)
+        }
     } }
     suspend fun scanAccount(source: String) = withContext(Dispatchers.IO) {
         lock.withLock {

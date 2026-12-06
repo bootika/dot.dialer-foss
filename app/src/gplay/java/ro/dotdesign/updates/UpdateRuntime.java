@@ -140,7 +140,7 @@ public final class UpdateRuntime {
         String language=context.getResources().getConfiguration().getLocales().get(0).getLanguage();
         if(language.equals("in"))language="id";
         if(!language.matches("[a-z]{2}"))language="en";
-        HttpURLConnection connection=(HttpURLConnection)new URL(endpoint+"?nonce="+nonce+"&target="+target+"&locale="+language).openConnection();
+        HttpURLConnection connection=(HttpURLConnection)new URL(endpoint+"?nonce="+nonce+"&target="+target+"&locale="+language+"&installed="+installed).openConnection();
         connection.setConnectTimeout(3000);connection.setReadTimeout(3000);connection.setInstanceFollowRedirects(false);
         connection.setRequestProperty("Accept","application/json");
         try {

@@ -237,6 +237,9 @@ fun DialPadContent(
         // matter where the edit originates from (dialpad keys, backspace, paste, clipboard banner,
         // clearing on secret-code detection, etc.)
         fun insertAtCursor(text: String) {
+            if (text.isNotEmpty()) {
+                io.github.bootika.dotdialer.observability.ProductStatistics.get(context, prefs).recordUsage()
+            }
             val at = cursorPosition.coerceIn(0, number.length)
             number = number.substring(0, at) + text + number.substring(at)
             cursorPosition = at + text.length

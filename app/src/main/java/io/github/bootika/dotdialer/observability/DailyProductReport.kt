@@ -30,7 +30,7 @@ internal class DailyProductReport(private val app: Context, private val prefs: P
         sentSnapshot = null
     }
 
-    fun report(event: Event?, flush: Boolean, allowed: () -> Boolean) {
+    fun report(event: Event?, flush: Boolean, qualifyingAction: Boolean = false, allowed: () -> Boolean) {
         if (!allowed()) return
         try {
             val saved = try { JSONObject(String(file.readFully(), Charsets.UTF_8)) }
@@ -38,13 +38,17 @@ internal class DailyProductReport(private val app: Context, private val prefs: P
                 catch (_: org.json.JSONException) { JSONObject() }
             val day = LocalDate.now(ZoneOffset.UTC).toString()
             val seed = saved.optString("seed").ifBlank { UUID.randomUUID().toString() }
-            val previous = saved.optJSONObject("counts").takeIf { saved.optString("day") == day }
+            val sameDay = saved.optString("day") == day
+            val previous = saved.optJSONObject("counts").takeIf { sameDay }
             val counts = JSONObject()
             Event.entries.forEach { kind ->
                 val increment = if (kind == event) 1 else 0
                 counts.put(kind.key, ((previous?.optInt(kind.key) ?: 0) + increment).coerceIn(0, 10_000))
             }
-            val state = JSONObject().put("day", day).put("seed", seed).put("counts", counts)
+            val alreadyUsed = sameDay && saved.optBoolean("used")
+            val used = alreadyUsed || qualifyingAction || counts.getInt(Event.Favorite.key) > 0 ||
+                counts.getInt(Event.Swipe.key) > 0
+            val state = JSONObject().put("day", day).put("seed", seed).put("counts", counts).put("used", used)
             if (saved.toString() != state.toString()) {
                 val stream = file.startWrite()
                 try {
@@ -55,7 +59,7 @@ internal class DailyProductReport(private val app: Context, private val prefs: P
                     throw error
                 }
             }
-            if (!flush) return
+            if (!flush && !(used && !alreadyUsed)) return
             val body = payload(state, day).toString()
             if (sentSnapshot != body && allowed() && send(body, allowed)) sentSnapshot = body
         } catch (error: Exception) {
@@ -91,7 +95,7 @@ internal class DailyProductReport(private val app: Context, private val prefs: P
         val region=prefs.getString(PreferenceManager.KEY_OUTGOING_NUMBER_REGION_ISO, "").orEmpty().uppercase(Locale.ROOT).takeIf { it in Locale.getISOCountries() }.orEmpty()
         fun safe(text: String, maximum: Int) = text.replace(Regex("[\\p{Cntrl}@]"), "").take(maximum).ifBlank { "Unknown" }
         val body=JSONObject().put("package",app.packageName).put("day",day).put("daily_id",dailyId(state.getString("seed"),day))
-            .put("version",BuildConfig.VERSION_NAME).put("android",Build.VERSION.SDK_INT)
+            .put("version",BuildConfig.VERSION_NAME).put("android",Build.VERSION.SDK_INT).put("used",state.getBoolean("used"))
             .put("manufacturer",safe(Build.MANUFACTURER,40)).put("model",safe(Build.MODEL,80))
             .put("language",app.resources.configuration.locales[0].toLanguageTag()).put("sim",sims()).put("region",region).put("counts",state.getJSONObject("counts"))
             .put("appearance",JSONObject()

@@ -116,6 +116,11 @@ class CallService : InCallService() {
         }
     }
 
+    private fun recordConnectedUsage() {
+        io.github.bootika.dotdialer.observability.ProductStatistics.get(applicationContext, preferenceManager)
+            .recordUsage()
+    }
+
     private val callCallback = object : Call.Callback() {
         override fun onConnectionEvent(call: Call, event: String, extras: android.os.Bundle?) {
             super.onConnectionEvent(call, event, extras)
@@ -152,6 +157,7 @@ class CallService : InCallService() {
 
             if (state == Call.STATE_ACTIVE) {
                 redialCount = 0
+                if (callSessionIds.containsKey(call)) recordConnectedUsage()
             }
 
             if (state == Call.STATE_DISCONNECTED) {
@@ -434,6 +440,7 @@ class CallService : InCallService() {
         if (!isUssd) {
             val sessionId = sessionIdFor(call)
             val initialState = call.currentTelecomState()
+            if (initialState == Call.STATE_ACTIVE) recordConnectedUsage()
             val initialPhase = telecomCallPhase(initialState)
             lifecycleCoordinator.dispatch(
                 CallLifecycleEvent.CallAdded(sessionId, initialPhase)

@@ -76,15 +76,17 @@ class ProductStatistics private constructor(context: Context, private val prefs:
 
     internal fun record(event: DailyProductReport.Event) = reportBreakdown(event)
 
-    private fun reportBreakdown(event: DailyProductReport.Event?) {
+    internal fun recordUsage() = reportBreakdown(null, qualifyingAction = true)
+
+    private fun reportBreakdown(event: DailyProductReport.Event?, qualifyingAction: Boolean = false) {
         if (!eligible()) return
         scope.launch { breakdownMutex.withLock {
             if (!allowed()) return@withLock
-            breakdown.report(event, flush = event == null, ::allowed)
+            breakdown.report(event, flush = event == null, qualifyingAction = qualifyingAction, allowed = ::allowed)
             if (event != null && scheduledBreakdown?.isActive != true) {
                 scheduledBreakdown = scope.launch {
                     delay(60_000)
-                    breakdownMutex.withLock { breakdown.report(null, flush = true, ::allowed) }
+                    breakdownMutex.withLock { breakdown.report(null, flush = true, allowed = ::allowed) }
                 }
             }
         } }

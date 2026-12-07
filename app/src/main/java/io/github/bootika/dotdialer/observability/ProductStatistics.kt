@@ -20,6 +20,10 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+internal fun Context.recordConnectedUsage(preferences: PreferenceManager) {
+    ProductStatistics.get(this, preferences).recordUsage()
+}
+
 /** Reports only the latest foreground use of an opted-in Play installation. */
 class ProductStatistics private constructor(context: Context, private val prefs: PreferenceManager) {
     private val app = context.applicationContext as android.app.Application

@@ -25,6 +25,7 @@ import io.github.bootika.dotdialer.core.diagnostics.DiagnosticComponent
 import io.github.bootika.dotdialer.core.diagnostics.DiagnosticEvent
 import io.github.bootika.dotdialer.core.diagnostics.DiagnosticOperation
 import io.github.bootika.dotdialer.diagnostics.AppDiagnostics
+import io.github.bootika.dotdialer.observability.recordConnectedUsage
 import dev.goodwy.rphone.data.manager.CallStateManager
 import dev.goodwy.rphone.modal.`interface`.CallSession
 import dev.goodwy.rphone.modal.`interface`.ICallRepository
@@ -116,11 +117,6 @@ class CallService : InCallService() {
         }
     }
 
-    private fun recordConnectedUsage() {
-        io.github.bootika.dotdialer.observability.ProductStatistics.get(applicationContext, preferenceManager)
-            .recordUsage()
-    }
-
     private val callCallback = object : Call.Callback() {
         override fun onConnectionEvent(call: Call, event: String, extras: android.os.Bundle?) {
             super.onConnectionEvent(call, event, extras)
@@ -157,7 +153,7 @@ class CallService : InCallService() {
 
             if (state == Call.STATE_ACTIVE) {
                 redialCount = 0
-                if (callSessionIds.containsKey(call)) recordConnectedUsage()
+                if (callSessionIds.containsKey(call)) applicationContext.recordConnectedUsage(preferenceManager)
             }
 
             if (state == Call.STATE_DISCONNECTED) {
@@ -440,7 +436,7 @@ class CallService : InCallService() {
         if (!isUssd) {
             val sessionId = sessionIdFor(call)
             val initialState = call.currentTelecomState()
-            if (initialState == Call.STATE_ACTIVE) recordConnectedUsage()
+            if (initialState == Call.STATE_ACTIVE) applicationContext.recordConnectedUsage(preferenceManager)
             val initialPhase = telecomCallPhase(initialState)
             lifecycleCoordinator.dispatch(
                 CallLifecycleEvent.CallAdded(sessionId, initialPhase)

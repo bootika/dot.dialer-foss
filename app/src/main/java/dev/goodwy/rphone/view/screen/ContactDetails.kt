@@ -1415,19 +1415,15 @@ fun ContactDetailsScreen(
                             if (currentContact != null && contactSources.size > 1) {
                                 item {
                                     ContactDetailsCategoryCard(title = stringResource(R.string.contact_sources)) {
-                                        contactSources.forEachIndexed { index, source ->
-                                            val account = if (!source.accountName.isNullOrEmpty()) {
-                                                Account(source.accountName, source.accountType ?: "")
-                                            } else {
-                                                null // We do not create accounts with blank names
-                                            }
+                                        contactSources.forEach { source ->
+                                            val display = ContactSourceDisplay(source.accountName, source.accountType)
                                             SourceItem(
                                                 modifier = Modifier.combinedClickable(
                                                     onClick = { showSourcesDialog = true },
                                                 ),
-                                                leadingIcon = ContactUtils.getAccountIcon(account, currentContact.isPrivate),
-                                                headline = ContactUtils.getAccountName(account),
-                                                supporting = ContactUtils.getFriendlyAccountName(account),
+                                                leadingIcon = display.icon(currentContact.isPrivate),
+                                                headline = display.label(),
+                                                supporting = display.supportingLabel(),
                                             )
                                         }
                                     }
@@ -2250,15 +2246,15 @@ fun ContactDetailsScreen(
                         if (currentContact != null && contactSources.size > 1) {
                             item {
                                 ContactDetailsCategoryCard(title = stringResource(R.string.contact_sources)) {
-                                    contactSources.forEachIndexed { index, source ->
-                                        val account = Account(source.accountName ?: "", source.accountType ?: "")
+                                    contactSources.forEach { source ->
+                                        val display = ContactSourceDisplay(source.accountName, source.accountType)
                                         SourceItem(
                                             modifier = Modifier.combinedClickable(
                                                 onClick = { showSourcesDialog = true },
                                             ),
-                                            leadingIcon = ContactUtils.getAccountIcon(account, currentContact.isPrivate),
-                                            headline = ContactUtils.getAccountName(account),
-                                            supporting = ContactUtils.getFriendlyAccountName(account),
+                                            leadingIcon = display.icon(currentContact.isPrivate),
+                                            headline = display.label(),
+                                            supporting = display.supportingLabel(),
                                         )
                                     }
                                 }

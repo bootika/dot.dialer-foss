@@ -18,11 +18,13 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.navigation.compose.rememberNavController
 import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dev.goodwy.rphone.controller.*
+import dev.goodwy.rphone.R
 import dev.goodwy.rphone.controller.util.PreferenceManager
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
 import dev.goodwy.rphone.modal.`interface`.ICallLogRepository
 import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.modal.data.ContactPhoneDetail
+import dev.goodwy.rphone.modal.data.RawContactInfo
 import dev.goodwy.rphone.modal.repository.CachingContactsRepository
 import dev.goodwy.rphone.view.theme.DotDialerTheme
 import kotlinx.coroutines.CompletableDeferred
@@ -126,6 +128,37 @@ class ContactDetailsRefreshTest {
     @Test fun darkLargeFontRefreshKeepsItsBody() = checkUnchanged(dark=true,fontScale=1.5f)
     @Test @Config(qualifiers="w800dp-h360dp-land-mdpi")
     fun landscapeRefreshKeepsItsBody() = checkUnchanged()
+
+    @Test fun portraitRendersIncompleteSourcesAndPhoneLabels() = checkIncompleteSources()
+
+    @Test @Config(qualifiers="w800dp-h360dp-land-mdpi")
+    fun landscapeRendersIncompleteSourcesAndPhoneLabels() = checkIncompleteSources()
+
+    private fun checkIncompleteSources() {
+        memory.sources = listOf(
+            RawContactInfo("201", "first@example.test", "com.google", "101"),
+            RawContactInfo("202", null, "com.whatsapp", "101"),
+            RawContactInfo("203", "sync@example.test", null, "101"),
+            RawContactInfo("204", " ", "com.google", "101"),
+            RawContactInfo("205", null, null, "101"),
+        )
+        show()
+        val unknown = rule.activity.getString(R.string.label_unknown)
+        val scroll = rule.onNode(hasScrollAction())
+        val phoneSources = hasTestTag("contactPhoneSources")
+        val numberLabel = hasText(unknown) and hasAnyAncestor(phoneSources)
+        scroll.performScrollToNode(hasText(rule.activity.getString(R.string.contact_info)))
+        rule.waitUntil(5_000) {
+            rule.onAllNodes(numberLabel, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onAllNodes(numberLabel, useUnmergedTree = true).assertCountEquals(1)
+        rule.onNode(hasText("Google") and hasAnyAncestor(phoneSources), useUnmergedTree = true).assertExists()
+        scroll.performScrollToNode(hasText("first@example.test"))
+        rule.onAllNodes(hasText(unknown) and !hasAnyAncestor(phoneSources), useUnmergedTree = true).assertCountEquals(3)
+        rule.onAllNodesWithText("Local (Device Only)", useUnmergedTree = true).onFirst().assertExists()
+        rule.onAllNodesWithText("sync@example.test", useUnmergedTree = true).assertCountEquals(0)
+        capture("incomplete-sources-${rule.activity.resources.configuration.orientation}")
+    }
     private fun checkUnchanged(dark:Boolean=false,fontScale:Float=1f) {
         show(dark,fontScale)
         val nameIds=rule.onAllNodesWithText("Test Alexandru Butica").fetchSemanticsNodes().map { it.id }.toSet()
@@ -203,6 +236,7 @@ class ContactDetailsRefreshTest {
     }
     private class DetailsContacts(initial:Contact):IContactsRepository by emptyRepository() {
         val entries=mutableMapOf(initial.id to initial)
+        var sources = emptyList<RawContactInfo>()
         val reads=AtomicInteger()
         @Volatile var release:CompletableDeferred<Unit>?=null
         override suspend fun getContactById(contactId:String):Contact? {
@@ -212,6 +246,9 @@ class ContactDetailsRefreshTest {
             reads.incrementAndGet();release?.await();return entries.values.firstOrNull { number in it.phoneNumbers }?.copy()
         }
         override suspend fun getContacts(includePrivate:Boolean,includeHidden:Boolean)=entries.values.toList()
+        override suspend fun getRawContactsForContact(contactId: String) = sources.filter { it.contactId == contactId }
+        override suspend fun getRawContactData(rawContactId: String): Contact? =
+            sources.firstOrNull { it.rawContactId == rawContactId }?.let { entries[it.contactId] }
         companion object {
             private fun emptyRepository()=Proxy.newProxyInstance(IContactsRepository::class.java.classLoader,
                 arrayOf(IContactsRepository::class.java)) { _,method,_ -> when(method.name) {

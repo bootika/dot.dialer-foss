@@ -3,7 +3,6 @@ package dev.goodwy.rphone.view.screen
 import dev.goodwy.rphone.modal.data.ContactSource
 import dev.goodwy.rphone.view.theme.accentText
 
-import android.accounts.Account
 import android.content.Context
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -21,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -34,7 +34,6 @@ import dev.goodwy.rphone.R
 import dev.goodwy.rphone.cardCornerExtraSmall
 import dev.goodwy.rphone.cardSpacedBy
 import dev.goodwy.rphone.controller.ContactsViewModel
-import dev.goodwy.rphone.controller.util.ContactUtils
 import dev.goodwy.rphone.controller.util.QrCodeUtils
 import dev.goodwy.rphone.controller.util.getPhoneTypeText
 import dev.goodwy.rphone.modal.data.Contact
@@ -73,10 +72,7 @@ internal fun ContactPhoneMetadata(
     }
     val sourceLabels = phoneRow.sources
         .map { source ->
-            val account = if (source.accountName != null || source.accountType != null) {
-                Account(source.accountName.orEmpty(), source.accountType.orEmpty())
-            } else null
-            ContactUtils.getFriendlyAccountName(account)
+            ContactSourceDisplay(source.accountName, source.accountType).label(friendly = true)
         }
         .distinct()
 
@@ -100,6 +96,7 @@ internal fun ContactPhoneMetadata(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             FlowRow(
+                modifier = Modifier.testTag("contactPhoneSources"),
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
@@ -354,11 +351,7 @@ internal fun SourcesDialog(
 
                 RillExpressiveCard(shape = MaterialTheme.shapes.large) {
                     sources.forEachIndexed { _, source ->
-                        val account = if (!source.accountName.isNullOrEmpty()) {
-                            Account(source.accountName, source.accountType ?: "")
-                        } else {
-                            null // If there is no name, do not create an account
-                        }
+                        val display = ContactSourceDisplay(source.accountName, source.accountType)
                         val contactData = sourceData[source.rawContactId]
 
                         Card(
@@ -396,7 +389,7 @@ internal fun SourcesDialog(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = ContactUtils.getAccountIcon(account, contact.isPrivate),
+                                                imageVector = display.icon(contact.isPrivate),
                                                 contentDescription = null,
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -449,7 +442,7 @@ internal fun SourcesDialog(
                                             ) {
                                                 Box(contentAlignment = Alignment.Center) {
                                                     Icon(
-                                                        imageVector = ContactUtils.getAccountIcon(account, contact.isPrivate),
+                                                        imageVector = display.icon(contact.isPrivate),
                                                         contentDescription = null,
                                                         modifier = Modifier.size(10.dp),
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant
@@ -458,7 +451,7 @@ internal fun SourcesDialog(
                                             }
                                             Spacer(Modifier.width(6.dp))
                                             Text(
-                                                text = ContactUtils.getAccountName(account), // + "(${ContactUtils.getFriendlyAccountName(account)})",
+                                                text = display.label(),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,

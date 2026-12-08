@@ -19,6 +19,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -58,6 +59,7 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
     private val outgoingLaunch = PendingOutgoingCallLaunch()
     private val pendingOutgoingLaunch get() = outgoingLaunch.isPending
     private val identityResolver by lazy { CallIdentityResolver(contactsRepo) }
+    private var callLaunchRevision by mutableIntStateOf(0)
     private var crossWindowBlurEnabled by mutableStateOf(false)
     private var crossWindowBlurListener: Consumer<Boolean>? = null
 
@@ -109,7 +111,7 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
         setContent {
             DotDialerAppTheme {
                 dev.goodwy.rphone.view.screen.settings.PlanUpgradeHost()
-                val session by callViewModel.currentCallSession.collectAsStateWithLifecycle()
+                val session = rememberCurrentCallSession(callViewModel.currentCallSession, callLaunchRevision)
                 fun cancelDirect() {
                     if (!DirectCallWindow.requestCancellation()) return
                     outgoingLaunch.consume()
@@ -360,6 +362,7 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        callLaunchRevision++
         outgoingLaunch.start(intent.getBooleanExtra(EXTRA_PENDING_OUTGOING_CALL, false))
         AppDiagnostics.record(
             DiagnosticEvent.CallActivityLifecycle(
@@ -434,6 +437,7 @@ class CallActivity : FragmentActivity() { //ComponentActivity()
 
     override fun onStart() {
         super.onStart()
+        callLaunchRevision++
         callViewModel.setIsActivityVisible(true)
     }
 

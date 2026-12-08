@@ -20,6 +20,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import dev.goodwy.rphone.view.theme.DotDialerTheme
 import dev.goodwy.rphone.modal.`interface`.CallSession
+import kotlinx.coroutines.ExperimentalForInheritanceCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -39,6 +42,50 @@ class CallSurfaceFirstFrameTest {
 
     @Test fun lightFirstFrameNeverShowsPreviousCall() = verifyFrames(false)
     @Test fun darkFirstFrameNeverShowsPreviousCall() = verifyFrames(true)
+
+    @OptIn(ExperimentalForInheritanceCoroutinesApi::class)
+    @Test fun incomingRelaunchUsesCurrentCallerBeforeTheCollectorCatchesUp() {
+        val first = Shadow.newInstanceOf(Call::class.java)
+        val second = Shadow.newInstanceOf(Call::class.java)
+        val observed = MutableStateFlow<CallSession?>(CallSession(first, Call.STATE_ACTIVE))
+        var current = observed.value
+        // Model the gap between a synchronous publication and the collector resuming.
+        val sessions = object : StateFlow<CallSession?> by observed {
+            override val value get() = current
+        }
+        val revision = mutableStateOf(0)
+        val secondPhotoReady = mutableStateOf(false)
+        val outgoing = PendingOutgoingCallLaunch()
+        var surface = Color.Unspecified
+        rule.mainClock.autoAdvance = false
+        rule.setContent {
+            DotDialerTheme {
+                surface = MaterialTheme.colorScheme.surface
+                val session = rememberCurrentCallSession(sessions, revision.value)
+                val displayed = rememberPresentedCallSession(session, outgoing, false) {}?.call
+                CallSurface(displayed) {
+                    val avatar = if (displayed === first) Color.Blue
+                        else if (secondPhotoReady.value) Color.Red else surface
+                    Box(Modifier.fillMaxSize().background(avatar))
+                }
+            }
+        }
+        renderFrame()
+        assertEquals(Color.Blue.toArgb(), capture("incoming-previous-call"))
+        rule.runOnIdle {
+            current = CallSession(second, Call.STATE_RINGING)
+            revision.value++
+        }
+        renderFrame()
+        assertSame(first, observed.value?.call)
+        assertEquals(surface.toArgb(), capture("incoming-relaunch-neutral-avatar"))
+        rule.runOnIdle {
+            observed.value = current
+            secondPhotoReady.value = true
+        }
+        renderFrame()
+        assertEquals(Color.Red.toArgb(), capture("incoming-relaunch-new-avatar"))
+    }
 
     private fun verifyFrames(isDark: Boolean) {
         val displayed = mutableStateOf<Call?>(null)

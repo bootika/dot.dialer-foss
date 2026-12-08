@@ -6,6 +6,14 @@ import androidx.compose.runtime.*
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.goodwy.rphone.modal.`interface`.CallSession
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.StateFlow
+
+@Composable
+internal fun rememberCurrentCallSession(sessions: StateFlow<CallSession?>, launchRevision: Int): CallSession? {
+    val observed by sessions.collectAsState()
+    // A reused window can receive a launch before its collector applies the new call.
+    return remember(sessions, observed, launchRevision) { sessions.value }
+}
 
 /** Keeps pre-Telecom intent lifetime separate from the real session's exit presentation. */
 @Composable

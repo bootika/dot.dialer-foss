@@ -10,9 +10,12 @@ import kotlinx.coroutines.flow.StateFlow
 
 @Composable
 internal fun rememberCurrentCallSession(sessions: StateFlow<CallSession?>, launchRevision: Int): CallSession? {
-    val observed by sessions.collectAsState()
+    val observed by sessions.collectAsStateWithLifecycle()
     // A reused window can receive a launch before its collector applies the new call.
-    return remember(sessions, observed, launchRevision) { sessions.value }
+    val ringing = remember(sessions, observed, launchRevision) {
+        sessions.value?.takeIf { it.state == Call.STATE_RINGING }
+    }
+    return ringing ?: observed
 }
 
 /** Keeps pre-Telecom intent lifetime separate from the real session's exit presentation. */

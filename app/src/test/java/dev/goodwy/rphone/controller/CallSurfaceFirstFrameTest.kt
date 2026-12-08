@@ -57,15 +57,26 @@ class CallSurfaceFirstFrameTest {
         val secondPhotoReady = mutableStateOf(false)
         val outgoing = PendingOutgoingCallLaunch()
         var surface = Color.Unspecified
+        var appliedRevision = -1
+        var photoApplied = false
         rule.mainClock.autoAdvance = false
         rule.setContent {
             DotDialerTheme {
                 surface = MaterialTheme.colorScheme.surface
-                val session = rememberCurrentCallSession(sessions, revision.value)
+                val launchRevision = revision.value
+                val session = rememberCurrentCallSession(sessions, launchRevision)
                 val displayed = rememberPresentedCallSession(session, outgoing, false) {}?.call
                 CallSurface(displayed) {
-                    val avatar = if (displayed === first) Color.Blue
-                        else if (secondPhotoReady.value) Color.Red else surface
+                    val showSecondPhoto = displayed === second && secondPhotoReady.value
+                    SideEffect {
+                        appliedRevision = launchRevision
+                        photoApplied = showSecondPhoto
+                    }
+                    val avatar = when {
+                        displayed === first -> Color.Blue
+                        showSecondPhoto -> Color.Red
+                        else -> surface
+                    }
                     Box(Modifier.fillMaxSize().background(avatar))
                 }
             }
@@ -76,6 +87,7 @@ class CallSurfaceFirstFrameTest {
             current = CallSession(second, Call.STATE_RINGING)
             revision.value++
         }
+        awaitApplied { appliedRevision == 1 }
         renderFrame()
         assertSame(first, observed.value?.call)
         assertEquals(surface.toArgb(), capture("incoming-relaunch-neutral-avatar"))
@@ -83,6 +95,7 @@ class CallSurfaceFirstFrameTest {
             observed.value = current
             secondPhotoReady.value = true
         }
+        awaitApplied { photoApplied }
         renderFrame()
         assertEquals(Color.Red.toArgb(), capture("incoming-relaunch-new-avatar"))
     }

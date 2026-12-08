@@ -382,13 +382,6 @@ class ContactsViewModel(
         }
     }
 
-    fun findDuplicates(onResult: (List<List<Contact>>) -> Unit) {
-        viewModelScope.launch {
-            val duplicates = contactsRepo.findDuplicates()
-            onResult(duplicates)
-        }
-    }
-
     fun mergeContacts(targetId: String, sourceIds: List<String>) {
         viewModelScope.launch {
             contactsRepo.mergeContacts(targetId, sourceIds)

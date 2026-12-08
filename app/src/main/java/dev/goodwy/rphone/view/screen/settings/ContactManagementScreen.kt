@@ -44,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dev.goodwy.rphone.controller.ContactsViewModel
 import dev.goodwy.rphone.modal.data.StandardizeStats
-import dev.goodwy.rphone.modal.data.Contact
 import dev.goodwy.rphone.view.components.RillDialog
 import dev.goodwy.rphone.view.components.RillExpressiveCard
 import dev.goodwy.rphone.view.components.RillListItem
@@ -80,8 +79,6 @@ fun ContactManagementScreen(
     val optimizerAllowed = remember(planRevision) { prefs.allowsFeature(io.github.bootika.dotdialer.core.license.PlanFeature.MANUAL_OPTIMIZER) }
     val context = LocalContext.current
     val viewModel: ContactsViewModel = koinActivityViewModel()
-    var duplicateGroups by remember { mutableStateOf<List<List<Contact>>>(emptyList()) }
-    var isLoading by remember { mutableStateOf(true) }
     val standardizeProgress by viewModel.standardizeProgress.collectAsStateWithLifecycle()
 
     if (standardizeProgress != null) {
@@ -121,13 +118,6 @@ fun ContactManagementScreen(
                 standardizeStats = null
             }
         )
-    }
-
-    LaunchedEffect(toolsOnly) {
-        if (toolsOnly) viewModel.findDuplicates { groups ->
-            duplicateGroups = groups
-            isLoading = false
-        } else isLoading = false
     }
 
     val listState = rememberSettingsListState()
@@ -175,157 +165,153 @@ fun ContactManagementScreen(
     ) { padding ->
         BackHandler { navigateBack() }
         ScrollHapticsEffect(listState = listState)
-        if (isLoading) {
-            RillLoadingIndicatorView()
-        } else {
-            LazyColumn(state = listState,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(
-                        top = padding.calculateTopPadding(),
-                        start = 0.dp,
-                        end = 0.dp,
-                        bottom = 0.dp
-                    )
-                    .alpha(alpha)
-                    .offset { IntOffset(0, offsetY.roundToPx()) },
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-            item { SettingsHelpText(R.string.guide_contacts_actions) }
+        LazyColumn(state = listState,
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(
+                    top = padding.calculateTopPadding(),
+                    start = 0.dp,
+                    end = 0.dp,
+                    bottom = 0.dp
+                )
+                .alpha(alpha)
+                .offset { IntOffset(0, offsetY.roundToPx()) },
+            contentPadding = PaddingValues(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+        item { SettingsHelpText(R.string.guide_contacts_actions) }
 if (!toolsOnly) {
-                item {
-                    SettingsImmediateSection() {
+            item {
+                SettingsImmediateSection() {
+                    RillExpressiveCard {
+                        RillListItem(
+                            expandText = true,
+                            headline = stringResource(R.string.managing_contact_sources),
+                            supporting = stringResource(R.string.managing_contact_sources_subtitle),
+                            leadingIcon = Icons.Rounded.PeopleAlt,
+                            iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                            iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                            trailingIcon = Icons.Default.ChevronRight,
+                            onClick = { navigator.navigate(ContactVisibilityScreenDestination) }
+                        )
+                    }
+                }
+            }
+}
+
+
+
+
+
+if (!toolsOnly) {
+            item {
+                val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
+                val displayOrder by viewModel.displayOrder.collectAsStateWithLifecycle()
+                SettingsImmediateSection() {
+                    Column {
+                        SettingsSectionLabel(stringResource(R.string.display))
                         RillExpressiveCard {
-                            RillListItem(
-                                expandText = true,
-                                headline = stringResource(R.string.managing_contact_sources),
-                                supporting = stringResource(R.string.managing_contact_sources_subtitle),
-                                leadingIcon = Icons.Rounded.PeopleAlt,
+                            RillSelectListItem(
+                                headline = stringResource(R.string.sort_by),
+                                supporting = stringResource(R.string.guide_names),
+                                leadingIcon = Icons.Rounded.SortByAlpha,
                                 iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
                                 iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
-                                trailingIcon = Icons.Default.ChevronRight,
-                                onClick = { navigator.navigate(ContactVisibilityScreenDestination) }
+                                options = listOf(
+                                    stringResource(R.string.first_name) to 0,
+                                    stringResource(R.string.last_name) to 1
+                                ),
+                                selectedValue = sortOrder,
+                                onValueChange = { newValue: Int -> viewModel.setSortOrder(newValue) }
+                            )
+                            RillSelectListItem(
+                                headline = stringResource(R.string.name_format),
+                                supporting = stringResource(R.string.guide_names),
+                                leadingIcon = Icons.Rounded.Badge,
+                                iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
+                                iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
+                                options = listOf(
+                                    stringResource(R.string.first_name_first) to 0,
+                                    stringResource(R.string.last_name_first) to 1
+                                ),
+                                selectedValue = displayOrder,
+                                onValueChange = { newValue: Int -> viewModel.setDisplayOrder(newValue) }
                             )
                         }
                     }
                 }
-}
-
-
-
-
-
-if (!toolsOnly) {
-                item {
-                    val sortOrder by viewModel.sortOrder.collectAsStateWithLifecycle()
-                    val displayOrder by viewModel.displayOrder.collectAsStateWithLifecycle()
-                    SettingsImmediateSection() {
-                        Column {
-                            SettingsSectionLabel(stringResource(R.string.display))
-                            RillExpressiveCard {
-                                RillSelectListItem(
-                                    headline = stringResource(R.string.sort_by),
-                                    supporting = stringResource(R.string.guide_names),
-                                    leadingIcon = Icons.Rounded.SortByAlpha,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
-                                    options = listOf(
-                                        stringResource(R.string.first_name) to 0,
-                                        stringResource(R.string.last_name) to 1
-                                    ),
-                                    selectedValue = sortOrder,
-                                    onValueChange = { newValue: Int -> viewModel.setSortOrder(newValue) }
-                                )
-                                RillSelectListItem(
-                                    headline = stringResource(R.string.name_format),
-                                    supporting = stringResource(R.string.guide_names),
-                                    leadingIcon = Icons.Rounded.Badge,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkAmber,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorAmber,
-                                    options = listOf(
-                                        stringResource(R.string.first_name_first) to 0,
-                                        stringResource(R.string.last_name_first) to 1
-                                    ),
-                                    selectedValue = displayOrder,
-                                    onValueChange = { newValue: Int -> viewModel.setDisplayOrder(newValue) }
-                                )
-                            }
-                        }
-                    }
-                }
+            }
 }
 
 if (!toolsOnly) {
-                item {
-                    SettingsImmediateSection {
-                        DotSettingsCard {
-                            DotSettingsNavigationRow(stringResource(R.string.contact_photos_title),
-                                contentActive = optimizerAllowed,
-                                onClick = { navigator.navigate(com.ramcosta.composedestinations.generated.destinations.ContactPhotosScreenDestination()) })
-                        }
+            item {
+                SettingsImmediateSection {
+                    DotSettingsCard {
+                        DotSettingsNavigationRow(stringResource(R.string.contact_photos_title),
+                            contentActive = optimizerAllowed,
+                            onClick = { navigator.navigate(com.ramcosta.composedestinations.generated.destinations.ContactPhotosScreenDestination()) })
                     }
                 }
+            }
 }
 
 if (toolsOnly) {
-                item {
-                    SettingsImmediateSection() {
-                        Column {
-                            SettingsSectionLabel(stringResource(R.string.merge_and_fix))
-                            RillExpressiveCard {
-                                RillListItem(
-                                expandText = true,
-                                    headline = stringResource(R.string.standardize_phone_numbers),
-                                    supporting = stringResource(R.string.standardize_phone_numbers_subtitle),
-                                    leadingIcon = Icons.Rounded.Handyman,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
-                                    trailingIcon = Icons.Rounded.AutoFixHigh,
-                                    onClick = {
-                                        viewModel.previewStandardize { stats ->
-                                            standardizeStats = stats
-                                            showStandardizeDialog = true
-                                        }
+            item {
+                SettingsImmediateSection() {
+                    Column {
+                        SettingsSectionLabel(stringResource(R.string.merge_and_fix))
+                        RillExpressiveCard {
+                            RillListItem(
+                            expandText = true,
+                                headline = stringResource(R.string.standardize_phone_numbers),
+                                supporting = stringResource(R.string.standardize_phone_numbers_subtitle),
+                                leadingIcon = Icons.Rounded.Handyman,
+                                iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
+                                iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
+                                trailingIcon = Icons.Rounded.AutoFixHigh,
+                                onClick = {
+                                    viewModel.previewStandardize { stats ->
+                                        standardizeStats = stats
+                                        showStandardizeDialog = true
                                     }
-                                )
-                                RillListItem(
-                                expandText = true,
-                                    headline = stringResource(R.string.merging_contacts),
-                                    supporting = stringResource(R.string.merging_contacts_subtitle),
-                                    leadingIcon = Icons.Rounded.Merge,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
-                                    trailingIcon = Icons.Default.ChevronRight,
-                                    onClick = { navigator.navigate(ContactMergeDuplicatesScreenDestination) }
-                                )
-                                RillListItem(
-                                expandText = true,
-                                    headline = stringResource(R.string.unmerging_contacts),
-                                    supporting = stringResource(R.string.unmerging_contacts_subtitle),
-                                    leadingIcon = Icons.AutoMirrored.Rounded.CallSplit,
-                                    iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
-                                    iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
-                                    trailingIcon = Icons.Default.ChevronRight,
-                                    onClick = { navigator.navigate(ContactUnmergeDuplicatesScreenDestination) }
-                                )
-                            }
+                                }
+                            )
+                            RillListItem(
+                            expandText = true,
+                                headline = stringResource(R.string.merging_contacts),
+                                supporting = stringResource(R.string.merging_contacts_subtitle),
+                                leadingIcon = Icons.Rounded.Merge,
+                                iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
+                                iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
+                                trailingIcon = Icons.Default.ChevronRight,
+                                onClick = { navigator.navigate(ContactMergeDuplicatesScreenDestination) }
+                            )
+                            RillListItem(
+                            expandText = true,
+                                headline = stringResource(R.string.unmerging_contacts),
+                                supporting = stringResource(R.string.unmerging_contacts_subtitle),
+                                leadingIcon = Icons.AutoMirrored.Rounded.CallSplit,
+                                iconContainerColor = MaterialTheme.colorScheme.customColors.colorDarkOrange,
+                                iconBgContainerColor = MaterialTheme.colorScheme.customColors.colorOrange,
+                                trailingIcon = Icons.Default.ChevronRight,
+                                onClick = { navigator.navigate(ContactUnmergeDuplicatesScreenDestination) }
+                            )
                         }
                     }
                 }
+            }
 }
 
 
-                if (!toolsOnly) {
-                    item {
-                        DotSettingsCard {
-                            DotSettingsNavigationRow(title = stringResource(R.string.contact_tools),
-                                onClick = { navigator.navigate(com.ramcosta.composedestinations.generated.destinations.ContactManagementScreenDestination(toolsOnly = true)) })
-                        }
+            if (!toolsOnly) {
+                item {
+                    DotSettingsCard {
+                        DotSettingsNavigationRow(title = stringResource(R.string.contact_tools),
+                            onClick = { navigator.navigate(com.ramcosta.composedestinations.generated.destinations.ContactManagementScreenDestination(toolsOnly = true)) })
                     }
                 }
-                item { SettingsBottomPadding() }
             }
+            item { SettingsBottomPadding() }
         }
     }
 }

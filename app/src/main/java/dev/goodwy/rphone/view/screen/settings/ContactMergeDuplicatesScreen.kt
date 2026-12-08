@@ -2,7 +2,12 @@ package dev.goodwy.rphone.view.screen.settings
 
 import dev.goodwy.rphone.view.theme.accentText
 
+import android.Manifest
 import android.accounts.Account
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import android.content.ClipData
 import android.content.ClipboardManager
 import androidx.compose.foundation.layout.*
@@ -10,6 +15,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.People
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -47,6 +53,7 @@ fun ContactMergeDuplicatesScreen(navigator: DestinationsNavigator) {
     var refresh by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(true) }
     var failed by remember { mutableStateOf(false) }
+    var permissionDenied by remember { mutableStateOf(false) }
     var groups by remember { mutableStateOf<List<List<Contact>>>(emptyList()) }
     var sources by remember { mutableStateOf<Map<String,List<RawContactInfo>>>(emptyMap()) }
     var selected by remember { mutableStateOf<List<Contact>?>(null) }
@@ -55,16 +62,29 @@ fun ContactMergeDuplicatesScreen(navigator: DestinationsNavigator) {
     val labels = remember(refresh) { loadContactAccountProviderLabels(context) }
     val failure = stringResource(R.string.contact_maintenance_error)
     val success = stringResource(R.string.contact_maintenance_done)
+    val requestContacts = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { refresh++ }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { refresh++ }
     LaunchedEffect(refresh, revision, busy) {
         if (busy) return@LaunchedEffect
-        loading = true; failed = false
+        loading = true
+        failed = false
+        permissionDenied = false
         try {
             region = resolveMergeRegion(context)
             val loaded = vm.maintenance.duplicateGroups()
             val raw = mutableMapOf<String,List<RawContactInfo>>()
             for (contact in loaded.flatten()) raw[contact.id] = vm.maintenance.sources(contact.id)
-            groups = loaded; sources = raw
+            if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+                throw SecurityException("Contacts permission is unavailable")
+            }
+            groups = loaded
+            sources = raw
+        } catch (_: SecurityException) {
+            groups = emptyList()
+            sources = emptyMap()
+            selected = null
+            copying = null
+            permissionDenied = true
         } catch (error: CancellationException) { throw error
         } catch (error: Exception) {
             android.util.Log.w("ContactMaintenance", "Duplicate load failed: ${error.javaClass.simpleName}")
@@ -114,6 +134,14 @@ fun ContactMergeDuplicatesScreen(navigator: DestinationsNavigator) {
             item { Text(stringResource(R.string.contact_merge_description),style=MaterialTheme.typography.bodyMedium,
                 color=MaterialTheme.colorScheme.onSurfaceVariant,modifier=Modifier.padding(8.dp)) }
             if(loading || busy) item { RillLoadingIndicatorView() }
+            else if(permissionDenied) item {
+                PermissionDeniedView(
+                    icon = Icons.Rounded.People,
+                    title = stringResource(R.string.contacts_permission),
+                    description = stringResource(R.string.contacts_permission_description),
+                    onGrantClick = { requestContacts.launch(Manifest.permission.READ_CONTACTS) },
+                )
+            }
             else if(failed) item { Text(failure); TextButton(onClick={refresh++}, colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = androidx.compose.material3.MaterialTheme.colorScheme.accentText)) {Text(stringResource(R.string.refresh))} }
             else if(groups.isEmpty()) item { Text(stringResource(R.string.no_duplicates_found),modifier=Modifier.padding(16.dp)) }
             else items(groups,key={it.map(Contact::id).sorted().joinToString("|")}) { group ->

@@ -45,7 +45,11 @@ class ContactsRepository(
     private val privateContactDao: PrivateContactDao
 ) : IContactsRepository {
     private val contentResolver: ContentResolver = context.contentResolver
-    override suspend fun getContacts(includePrivate: Boolean, includeHidden: Boolean): List<Contact> = withContext(Dispatchers.IO) {
+    override suspend fun getContacts(includePrivate: Boolean, includeHidden: Boolean): List<Contact> =
+        readBasicContacts()
+
+    private suspend fun readBasicContacts(requireAccess: Boolean = false): List<Contact> = withContext(Dispatchers.IO) {
+        if (requireAccess) requireContactsPermission()
         val contactsMap = mutableMapOf<String, Contact>()
         val systemPhotoUris = contentResolver.getSystemContactPhotoUris()
         val rawContactsMap = mutableMapOf<String, MutableList<String>>()
@@ -84,6 +88,7 @@ class ContactsRepository(
                 }
             }
         } catch (e: SecurityException) {
+            if (requireAccess) throw e
             android.util.Log.w("ContactsRepository", "Unable to read the contact index", e)
         }
 
@@ -203,6 +208,7 @@ class ContactsRepository(
                 }
             }
         } catch (e: Exception) {
+            if (requireAccess) throw e
             android.util.Log.e("ContactsRepository", "Unable to read contact details", e)
         }
 
@@ -1297,14 +1303,19 @@ class ContactsRepository(
     }
 
     override suspend fun findDuplicates(): List<List<Contact>> = withContext(Dispatchers.IO) {
-        check(androidx.core.content.ContextCompat.checkSelfPermission(context,
-            android.Manifest.permission.READ_CONTACTS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            "Contacts permission is unavailable"
-        }
-        dev.goodwy.rphone.controller.util.duplicatePhoneGroups(
-            getContacts(includePrivate = false),
+        val contacts = readBasicContacts(requireAccess = true)
+        val groups = dev.goodwy.rphone.controller.util.duplicatePhoneGroups(
+            contacts,
             dev.goodwy.rphone.controller.util.resolveMergeRegion(context),
         )
+        requireContactsPermission()
+        groups
+    }
+
+    private fun requireContactsPermission() {
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) != PackageManager.PERMISSION_GRANTED) {
+            throw SecurityException("Contacts permission is unavailable")
+        }
     }
 
     override suspend fun setCustomRingtone(contactId: String, ringtoneUri: String?) = withContext(Dispatchers.IO) {

@@ -48,6 +48,7 @@ class ContactMaintenanceRenderingTest {
     @After fun clear() { stopKoin() }
     @Test fun `merge sources confirmation errors copy and retired options render consistently`() {
         val context=RuntimeEnvironment.getApplication()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.READ_CONTACTS)
         val prefs=PreferenceManager(context)
         val group=listOf(Contact(id="101",givenName="Test Alexandru Butica",phoneNumbers=listOf("0722123456")),
             Contact(id="202",givenName="Test Alexandru Butica",phoneNumbers=listOf("+40722123456")))
@@ -143,6 +144,19 @@ class ContactMaintenanceRenderingTest {
         rule.waitUntil(10_000) {writes==1 && rule.onAllNodesWithText(context.getString(R.string.contact_maintenance_error)).fetchSemanticsNodes().isNotEmpty()}
         rule.onAllNodesWithText(account.name,substring=true).assertCountEquals(2)
         capture("merge-provider-error")
+        org.robolectric.Shadows.shadowOf(context).denyPermissions(android.Manifest.permission.READ_CONTACTS)
+        rule.onNodeWithContentDescription(context.getString(R.string.refresh)).performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText(context.getString(R.string.contacts_permission)).fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText(context.getString(R.string.contacts_permission)).assertIsDisplayed()
+        rule.onNodeWithText(context.getString(R.string.no_duplicates_found)).assertDoesNotExist()
+        rule.onNodeWithText(context.getString(R.string.merge_duplicates,2)).assertDoesNotExist()
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.READ_CONTACTS)
+        rule.onNodeWithContentDescription(context.getString(R.string.refresh)).performClick()
+        rule.waitUntil(10_000) {
+            rule.onAllNodesWithText(context.getString(R.string.merge_duplicates,2)).fetchSemanticsNodes().isNotEmpty()
+        }
     }
     private fun capture(name:String) {
         rule.waitForIdle()

@@ -79,7 +79,8 @@ fun ContactMergeDuplicatesScreen(navigator: DestinationsNavigator) {
             }
             groups = loaded
             sources = raw
-        } catch (_: SecurityException) {
+        } catch (denied: SecurityException) {
+            android.util.Log.w("ContactMaintenance", "Duplicate scan access lost: ${denied.javaClass.simpleName}")
             groups = emptyList()
             sources = emptyMap()
             selected = null

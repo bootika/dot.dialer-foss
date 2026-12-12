@@ -45,7 +45,8 @@ internal fun Context.launchDialpadAction(intent: Intent, unavailable: () -> Unit
         startActivity(intent)
     } catch (_: ActivityNotFoundException) {
         unavailable()
-    } catch (_: SecurityException) {
+    } catch (denied: SecurityException) {
+        android.util.Log.w("Dialpad", "External action denied: " + denied.javaClass.simpleName)
         unavailable()
     }
 }

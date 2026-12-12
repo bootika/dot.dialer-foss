@@ -84,11 +84,8 @@ fun IPhoneFavoritesRow(
     avatarSize: Dp = 46.dp,
     tourAvatarModifier: Modifier = Modifier,
 ) {
-    val favoritesList = remember(favorites) {
-        mutableStateListOf<Contact>().apply {
-            addAll(favorites)
-        }
-    }
+    // LazyRow can still request keys for an earlier layout during a drag.
+    var favoritesList by remember(favorites) { mutableStateOf(favorites.toList()) }
 
     var draggedContactId by remember { mutableStateOf<String?>(null) }
     var dragPointerX by remember { mutableFloatStateOf(0f) }
@@ -153,20 +150,23 @@ fun IPhoneFavoritesRow(
     fun moveDraggedBy(amount: Float) {
         val id = draggedContactId ?: return
         dragOffsetX += amount
-        var index = favoritesList.indexOfFirst { it.id == id }
+        val current = favoritesList
+        var index = current.indexOfFirst { it.id == id }
         if (index < 0) return
+        val from = index
         val threshold = itemTotalWidthPx * 0.55f
-        while (dragOffsetX > threshold && index < favoritesList.lastIndex) {
-            favoritesList.add(index + 1, favoritesList.removeAt(index))
+        while (dragOffsetX > threshold && index < current.lastIndex) {
             index++
             dragOffsetX -= itemTotalWidthPx
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
         }
         while (dragOffsetX < -threshold && index > 0) {
-            favoritesList.add(index - 1, favoritesList.removeAt(index))
             index--
             dragOffsetX += itemTotalWidthPx
             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        }
+        if (from != index) {
+            favoritesList = current.toMutableList().apply { add(index, removeAt(from)) }
         }
     }
 
@@ -223,11 +223,11 @@ fun IPhoneFavoritesRow(
                 label = "elevation"
             )
 
-            val reorderGesture = if (isEditing) Modifier.pointerInput(contact.id) {
+            val reorderGesture = if (isEditing) Modifier.pointerInput(contact.id, favorites) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { start ->
                         onDraggingChange(true)
-                        preDragOrder = favoritesList.toList()
+                        preDragOrder = favoritesList
                         dragTouchOffsetX = start.x
                         draggedContactId = contact.id
                         dragPointerX = (lazyListState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == contact.id }?.offset ?: 0) + start.x
@@ -247,8 +247,7 @@ fun IPhoneFavoritesRow(
                         onDraggingChange(false)
                     },
                     onDragCancel = {
-                        favoritesList.clear()
-                        favoritesList.addAll(preDragOrder)
+                        favoritesList = preDragOrder
                         draggedContactId = null
                         dragOffsetX = 0f
                         onDraggingChange(false)

@@ -27,9 +27,9 @@ class FavoritesEditGestureTest {
     private var menus=0
     private val orders=mutableListOf<List<String>>()
     private val dragging=mutableListOf<Boolean>()
-    private fun render(contacts: List<Contact> = listOf(Contact("first",givenName="Alexandru"),Contact("second",givenName="Bogdan"))) {
+    private fun render(contacts: List<Contact> = listOf(Contact("first",givenName="Alexandru"),Contact("second",givenName="Bogdan")), refreshed: State<List<Contact>>? = null) {
         rule.setContent {CompositionLocalProvider(LocalRillAvatarAppearance provides RillAvatarAppearance(false,true,false,true,false,false)) {
-            DotDialerTheme {IPhoneFavoritesRow(contacts,editing,{}, {}, {orders.add(it)}, {clicks++}, {menus++},0,
+            DotDialerTheme {IPhoneFavoritesRow(refreshed?.value ?: contacts,editing,{}, {}, {orders.add(it)}, {clicks++}, {menus++},0,
                 onDraggingChange={dragging.add(it)},avatarSize=56.dp)}
         }}
     }
@@ -49,6 +49,34 @@ class FavoritesEditGestureTest {
             assertEquals(listOf(true,false),dragging)
             assertEquals(0,menus);assertEquals(0,clicks)
         }
+    }
+    @Test fun refreshDuringDragDoesNotRestoreRemovedFavorites() {
+        editing=true
+        val source=mutableStateOf(listOf(Contact("first",givenName="Alexandru"),Contact("second",givenName="Bogdan")))
+        render(refreshed=source)
+        holdAvatar()
+        rule.onRoot().performTouchInput { moveBy(Offset(90f,0f),delayMillis=100) }
+        rule.mainClock.advanceTimeBy(200)
+        rule.runOnIdle { source.value=source.value.take(1) }
+        rule.mainClock.advanceTimeBy(300)
+        rule.onRoot().performTouchInput { cancel() }
+        rule.mainClock.advanceTimeBy(300)
+        rule.onNodeWithText("A",useUnmergedTree=true).assertExists()
+        rule.onNodeWithText("B",useUnmergedTree=true).assertDoesNotExist()
+        rule.runOnIdle { assertTrue(orders.isEmpty());assertEquals(false,dragging.last()) }
+    }
+    @Test fun cancelAfterMovingRestoresOrderForNextDrag() {
+        editing=true
+        render()
+        holdAvatar()
+        rule.onRoot().performTouchInput { moveBy(Offset(90f,0f),delayMillis=100) }
+        rule.mainClock.advanceTimeBy(200)
+        rule.onRoot().performTouchInput { cancel() }
+        rule.mainClock.advanceTimeBy(500)
+        assertTrue(avatarCenterX("A") < avatarCenterX("B"))
+        holdAvatar()
+        rule.onRoot().performTouchInput { moveBy(Offset(90f,0f),delayMillis=100); up() }
+        rule.runOnIdle { assertEquals(listOf(listOf("second","first")),orders) }
     }
     @Test fun cancelledEditDragClearsDraggingWithoutSavingOrOpeningMenu() {
         editing=true;render();holdAvatar()

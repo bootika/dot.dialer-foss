@@ -125,8 +125,11 @@ import dev.goodwy.rphone.view.components.DotDialerHandsetIcon
 import dev.goodwy.rphone.view.components.DialpadFloatingActionButton
 import dev.goodwy.rphone.view.components.performAppHaptic
 import io.github.bootika.dotdialer.core.search.SearchTextNormalizer
-import dev.goodwy.rphone.domain.search.DotDialerHomeDirectory
-import dev.goodwy.rphone.domain.search.DotDialerSearchIndex
+import dev.goodwy.rphone.domain.search.DialpadDirectory
+import dev.goodwy.rphone.domain.search.DotDialerHomeSections
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import dev.goodwy.rphone.domain.search.DotDialerSearchPayload
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -341,57 +344,40 @@ fun DialPadContent(
                 ))
             }
         }
-        val sharedSearchIndex = remember(allContacts, logs) {
-            DotDialerSearchIndex.build(allContacts, logs)
-        }
-        val sharedSearchSections = remember(
-            sharedSearchIndex,
-            number,
-            t9Enabled,
-            foldSearchDiacritics,
-        ) {
-            if (number.isBlank()) null else DotDialerHomeDirectory.sections(
-                index = sharedSearchIndex,
-                query = number,
-                foldDiacritics = foldSearchDiacritics,
-                includeT9 = t9Enabled,
-                limit = take * 2,
-                repeatContactsInSearchResults = true,
-            )
-        }
+        // A keypad-only overlay has no result list. Do not retain another Home index.
+        val needsResults = !keypadOnly && number.isNotBlank()
+        val sharedSearchSections = if (needsResults) {
+            val indexState = remember(allContacts, logs) {
+                mutableStateOf<DialpadDirectory?>(null)
+            }
+            LaunchedEffect(indexState) {
+                indexState.value = withContext(Dispatchers.Default) {
+                    DialpadDirectory(allContacts, logs) { ensureActive() }
+                }
+            }
+            val index = indexState.value
+            val query = number
+            val result = remember(index, query, t9Enabled, foldSearchDiacritics) {
+                mutableStateOf<DotDialerHomeSections?>(null)
+            }
+            LaunchedEffect(result) {
+                if (index != null) result.value = withContext(Dispatchers.Default) {
+                    index.search(query, foldSearchDiacritics, t9Enabled, take)
+                }
+            }
+            result.value
+        } else null
         val searchResults = remember(sharedSearchSections) {
             sharedSearchSections?.contacts
                 ?.mapNotNull { (it.payload as? DotDialerSearchPayload.ContactResult)?.contact }
                 ?.take(take)
                 .orEmpty()
         }
-        val searchLogsResults = remember(sharedSearchSections) {
+        val filteredSearchLogsResults = remember(sharedSearchSections) {
             sharedSearchSections?.recents
                 ?.mapNotNull { (it.payload as? DotDialerSearchPayload.CallResult)?.call }
                 ?.take(take)
                 .orEmpty()
-        }
-
-        // Create a set of all phone numbers and names from contacts for quick searching
-        val contactNumbers = remember(allContacts) {
-            allContacts.flatMap { contact ->
-                contact.phoneNumbers.map { it.replace(" ", "").replace("-", "") }
-            }.toSet()
-        }
-
-        val contactNames = remember(allContacts) {
-            allContacts.map { it.displayName.lowercase() }.toSet()
-        }
-
-        // Filtering logs
-        val filteredSearchLogsResults = remember(searchLogsResults, contactNumbers, contactNames) {
-            searchLogsResults.filter { log ->
-                val logNumber = log.number.replace(" ", "").replace("-", "")
-                val logName = log.name?.lowercase() ?: ""
-
-                // Exclude if the number is in contacts OR the name is in contacts
-                logNumber !in contactNumbers && logName !in contactNames
-            }
         }
 
         val callPermissionLauncher = rememberLauncherForActivityResult(
@@ -1396,7 +1382,7 @@ fun DialPadContent(
                                 }
 
                                 AnimatedVisibility(
-                                    visible = searchResults.isEmpty() && filteredSearchLogsResults.isEmpty() && number.isNotEmpty(),
+                                    visible = sharedSearchSections != null && searchResults.isEmpty() && filteredSearchLogsResults.isEmpty(),
                                     enter = fadeIn(tween(380, easing = FastOutSlowInEasing)) +
                                             expandVertically(
                                                 tween(

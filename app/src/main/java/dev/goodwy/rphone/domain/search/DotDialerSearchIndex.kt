@@ -22,10 +22,12 @@ object DotDialerSearchIndex {
         callLogs: List<CallLogEntry>,
         notes: List<NoteEntry> = emptyList(),
         showAllCalls: Boolean = false,
+        checkActive: () -> Unit = {},
     ): LocalSearchIndex<DotDialerSearchPayload> {
         val contactById = contacts.associateBy(Contact::id)
         val contactIdByNumber = buildMap<String, String> {
             contacts.forEach { contact ->
+                checkActive()
                 contact.phoneNumbers.forEach { number ->
                     phoneKey(number)?.let { key ->
                         val existing = get(key)?.let(contactById::get)
@@ -40,6 +42,7 @@ object DotDialerSearchIndex {
         val callsByNumber = linkedMapOf<String, MutableList<CallLogEntry>>()
 
         callLogs.forEach { call ->
+            checkActive()
             val resolvedContactId = call.contactId
                 ?.takeIf(contactById::containsKey)
                 ?: phoneKey(call.number)?.let(contactIdByNumber::get)
@@ -68,6 +71,7 @@ object DotDialerSearchIndex {
 
         val documents = buildList<SearchDocument<DotDialerSearchPayload>> {
             contacts.forEach { contact ->
+                checkActive()
                 val usage = usageByContact[contact.id] ?: Usage()
                 add(
                     SearchDocument(
@@ -92,6 +96,7 @@ object DotDialerSearchIndex {
             }
 
             callsByNumber.forEach { (numberKey, calls) ->
+                checkActive()
                 val newest = calls.maxBy(CallLogEntry::date)
                 val merged = newest.copy(
                     types = calls.flatMap(CallLogEntry::types),
@@ -129,6 +134,7 @@ object DotDialerSearchIndex {
             }
 
             notes.forEach { note ->
+                checkActive()
                 add(
                     SearchDocument(
                         key = "note:${note.file.absolutePath}",
@@ -143,7 +149,7 @@ object DotDialerSearchIndex {
             }
         }
 
-        return LocalSearchIndex.build(documents)
+        return LocalSearchIndex.build(documents, checkActive)
     }
 
     private fun phoneKey(number: String): String? =
@@ -159,6 +165,37 @@ object DotDialerSearchIndex {
         )
     }
 
+}
+
+/** Prepared on a worker only when a dialpad is actually showing matches. */
+internal class DialpadDirectory(
+    contacts: List<Contact>,
+    logs: List<CallLogEntry>,
+    checkActive: () -> Unit,
+) {
+    private val index = DotDialerSearchIndex.build(contacts, logs, checkActive = checkActive)
+    private val numbers = HashSet<String>()
+    private val names = HashSet<String>()
+
+    init {
+        contacts.forEach { contact ->
+            checkActive()
+            names.add(contact.displayName.lowercase())
+            contact.phoneNumbers.forEach { numbers.add(numberKey(it)) }
+        }
+    }
+
+    private fun numberKey(number: String) = number.replace(" ", "").replace("-", "")
+
+    fun search(query: String, fold: Boolean, t9: Boolean, limit: Int): DotDialerHomeSections {
+        val sections = DotDialerHomeDirectory.sections(
+            index, query, fold, includeT9 = t9, limit = limit * 2, repeatContactsInSearchResults = true,
+        )
+        return sections.copy(recents = sections.recents.take(limit).filter { row ->
+            val call = (row.payload as? DotDialerSearchPayload.CallResult)?.call ?: return@filter false
+            numberKey(call.number) !in numbers && call.name?.lowercase().orEmpty() !in names
+        })
+    }
 }
 
 data class DotDialerHomeSections(

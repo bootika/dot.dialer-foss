@@ -11,6 +11,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DotDialerSearchIndexTest {
+    @Test fun dialpadKeepsUnknownNumbersAndSuppressesSavedOnes() {
+        val saved = Contact(id = "45", givenName = "Ștefan", phoneNumbers = listOf("123-456"))
+        val logs = listOf(call(1, "123456", "45", now), call(2, "123789", null, now))
+        val directory = DialpadDirectory(listOf(saved), logs) {}
+        val hits = directory.search("123", true, true, 30)
+        assertEquals(1, hits.contacts.size)
+        assertEquals(2L, (hits.recents.single().payload as DotDialerSearchPayload.CallResult).call.id)
+        assertEquals(1, directory.search("7833", true, true, 30).contacts.size)
+        assertTrue(directory.search("7833", true, false, 30).contacts.isEmpty())
+    }
+
     private val now = 2_000_000_000_000L
 
     @Test fun `external full numbers filter Home without inventing matches`() {

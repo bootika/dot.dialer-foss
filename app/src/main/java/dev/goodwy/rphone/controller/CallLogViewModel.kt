@@ -202,7 +202,7 @@ class CallLogViewModel(
     fun acknowledgeMissedCalls() {
         if (acknowledgeMissedCallsJob?.isActive == true) return
         acknowledgeMissedCallsJob = viewModelScope.launch {
-            callNotificationManager.clearAllMissedCallNotifications()
+            withContext(Dispatchers.IO) { callNotificationManager.clearAllMissedCallNotifications() }
             callLogRepo.markMissedCallsSeen()
         }
     }

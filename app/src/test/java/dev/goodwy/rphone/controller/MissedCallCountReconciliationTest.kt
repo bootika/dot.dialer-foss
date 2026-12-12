@@ -118,4 +118,33 @@ class MissedCallCountReconciliationTest {
         assertTrue(manager.activeNotifications.isEmpty())
         Unit
     }
+
+    @Test fun delayedBadgeLoadDoesNotBlockClearOrRestoreDismissedCall() = runBlocking {
+        val loading = CompletableDeferred<Unit>()
+        val resume = java.util.concurrent.CountDownLatch(1)
+        val delayed = object : android.content.ContextWrapper(context) {
+            override fun createDeviceProtectedStorageContext(): android.content.Context {
+                loading.complete(Unit)
+                check(resume.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                return baseContext.createDeviceProtectedStorageContext()
+            }
+        }
+        val normal = MissedCallNotifications(context) { null }
+        normal.clear()
+        val missed = MissedCallNotifications(delayed) { null }
+        val incoming = call(200)
+        val delivery = async(kotlinx.coroutines.Dispatchers.IO) {
+            missed.show(incoming, "Test Alexandru Butica", null) { null }
+        }
+        try {
+            kotlinx.coroutines.withTimeout(5000) { loading.await() }
+            val clear = async(kotlinx.coroutines.Dispatchers.IO) { normal.clear() }
+            kotlinx.coroutines.withTimeout(3000) { clear.await() }
+        } finally {
+            resume.countDown()
+        }
+        delivery.await()
+        assertTrue(manager.activeNotifications.isEmpty())
+        assertNull(MissedCallBadgeState.read(context))
+    }
 }

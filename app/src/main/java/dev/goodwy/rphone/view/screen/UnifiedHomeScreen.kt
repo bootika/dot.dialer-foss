@@ -148,6 +148,7 @@ import dev.goodwy.rphone.view.theme.callLogSelectionColor
 import io.github.bootika.dotdialer.core.search.LocalSearchIndex
 import io.github.bootika.dotdialer.core.search.SearchTextNormalizer
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.delay
@@ -385,7 +386,7 @@ fun UnifiedHomeScreen(
         showAllRecentCalls,
     ) {
         value = withContext(Dispatchers.Default) {
-            DotDialerSearchIndex.build(contacts, callLogs, showAllCalls = showAllRecentCalls)
+            DotDialerSearchIndex.build(contacts, callLogs, showAllCalls = showAllRecentCalls) { ensureActive() }
         }
     }
     val emptySections = remember { DotDialerHomeSections(emptyList(), emptyList()) }

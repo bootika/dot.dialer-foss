@@ -18,6 +18,12 @@ internal data class MissedCallBadgeState(
         private fun preferences(context: Context) = context.createDeviceProtectedStorageContext()
             .getSharedPreferences(FILE, Context.MODE_PRIVATE)
 
+        // Wait for the first disk load without holding the notification lock.
+        // Do not cache the value: dismissal may change it before publication.
+        fun awaitLoaded(context: Context) {
+            preferences(context).contains(STATE)
+        }
+
         fun read(context: Context): MissedCallBadgeState? {
             val raw = preferences(context).getString(STATE, null) ?: return null
             return try {
@@ -48,7 +54,10 @@ internal data class MissedCallBadgeState(
 class MissedCallDismissReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val event = intent.getStringExtra(MissedCallNotifications.EXTRA_EVENT) ?: return
-        MissedCallNotifications.dismiss(context, event)
+        val app = context.applicationContext
+        val pending = goAsync()
+        MissedCallNotifications.dismissAsync(app, event, singleOnly = false)
+            .invokeOnCompletion { pending?.finish() }
     }
 }
 

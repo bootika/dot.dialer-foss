@@ -23,7 +23,7 @@ class NotificationActivity : Activity() {
         val notificationManager = getSystemService(NOTIFICATION_SERVICE) as android.app.NotificationManager
         val missedEvent = intent.getStringExtra(MissedCallNotifications.EXTRA_EVENT)
         if (missedEvent != null) {
-            MissedCallNotifications.dismissSingle(this, missedEvent)
+            MissedCallNotifications.dismissAsync(applicationContext, missedEvent, singleOnly = true)
         } else {
             notificationManager.cancel(number.hashCode())
         }

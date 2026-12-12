@@ -95,8 +95,11 @@ class LocalSearchIndex<T> private constructor(
     }
 
     companion object {
-        fun <T> build(documents: List<SearchDocument<T>>): LocalSearchIndex<T> =
-            LocalSearchIndex(documents.map(::IndexedDocument))
+        fun <T> build(documents: List<SearchDocument<T>>, checkActive: () -> Unit = {}): LocalSearchIndex<T> =
+            LocalSearchIndex(documents.map {
+                checkActive()
+                IndexedDocument(it)
+            })
 
         private val PHONE_QUERY_PUNCTUATION = setOf('+', '-', '(', ')', '.', '/')
 
@@ -120,14 +123,23 @@ private class IndexedDocument<T>(
     val document: SearchDocument<T>,
 ) {
     private val primaryLiteral = SearchTextNormalizer.normalize(document.primaryText, false)
-    private val primaryFolded = SearchTextNormalizer.normalize(document.primaryText, true)
-    private val secondaryLiteral = document.secondaryTexts.map { SearchTextNormalizer.normalize(it, false) }
-    private val secondaryFolded = document.secondaryTexts.map { SearchTextNormalizer.normalize(it, true) }
-    private val phones = document.phoneNumbers.map(SearchTextNormalizer::normalizePhone).filter(String::isNotEmpty)
-    private val t9Literal = SearchTextNormalizer.toT9(document.primaryText, false)
-    private val t9Folded = SearchTextNormalizer.toT9(document.primaryText, true)
-    private val secondaryT9Literal = document.secondaryTexts.map { SearchTextNormalizer.toT9(it, false) }
-    private val secondaryT9Folded = document.secondaryTexts.map { SearchTextNormalizer.toT9(it, true) }
+    private val primaryFolded = SearchTextNormalizer.normalize(primaryLiteral, true)
+    private val secondaryLiteral = document.secondaryTexts.normalized(false)
+    private val secondaryFolded = secondaryLiteral.normalized(true)
+    private val phones = document.phoneNumbers.map(SearchTextNormalizer::normalizePhone)
+
+    // Allocate a replacement list only when a field actually changes.
+    private fun List<String>.normalized(fold: Boolean): List<String> {
+        var changed: MutableList<String>? = null
+        for (i in indices) {
+            val normalized = SearchTextNormalizer.normalize(this[i], fold)
+            if (normalized != this[i]) {
+                if (changed == null) changed = toMutableList()
+                changed[i] = normalized
+            }
+        }
+        return changed ?: this
+    }
 
     fun matchScore(
         normalizedQuery: String,
@@ -142,9 +154,7 @@ private class IndexedDocument<T>(
         val textScore = if (isNumericQuery) null else bestTextScore(primary, secondary, normalizedQuery)
         val phoneScore = if (phoneQuery.isEmpty()) null else bestPhoneScore(phoneQuery)
         val t9Score = if (includeT9 && isNumericQuery) {
-            val primaryT9 = if (foldDiacritics) t9Folded else t9Literal
-            val secondaryT9 = if (foldDiacritics) secondaryT9Folded else secondaryT9Literal
-            bestT9Score(primaryT9, secondaryT9, phoneQuery)
+            bestT9Score(primary, secondary, phoneQuery)
         } else {
             null
         }
@@ -177,16 +187,12 @@ private class IndexedDocument<T>(
     }
 
     private fun bestT9Score(primary: String, secondary: List<String>, query: String): Double? {
-        if (primary.t9WordStartsWith(query)) return 940.0
-        if (secondary.any { it.t9WordStartsWith(query) }) return 760.0
+        if (SearchTextNormalizer.matchesT9(primary, query)) return 940.0
+        if (secondary.any { SearchTextNormalizer.matchesT9(it, query) }) return 760.0
         return null
     }
 }
 
 private fun String.hasWordStartingWith(query: String): Boolean =
     split(Regex("[^\\p{L}\\p{N}]+"))
-        .any { it.startsWith(query) }
-
-private fun String.t9WordStartsWith(query: String): Boolean =
-    split(Regex("\\s+"))
         .any { it.startsWith(query) }

@@ -139,7 +139,8 @@ class CallNotificationBadgesTest {
         val oldDelete = requireNotNull(active().deleteIntent)
         val event = requireNotNull(active().extras.getString(MissedCallNotifications.EXTRA_EVENT))
         missed.show(call("0700000002"), "Mara Ionescu", null) { null }
-        MissedCallNotifications.dismissSingle(context, event)
+        MissedCallNotifications.dismissAsync(context, event, singleOnly = true).join()
+        MissedCallNotifications.dismissAsync(context, event, singleOnly = false).join()
         oldDelete.send()
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
         assertEquals(2, active().number)
@@ -147,7 +148,7 @@ class CallNotificationBadgesTest {
         assertEquals("0700000001", oldAction.getStringExtra(NotificationActivity.EXTRA_NUMBER))
         missed.clear()
         missed.show(call(), "Test Alexandru Butica", null) { null }
-        MissedCallNotifications.dismissSingle(context, requireNotNull(active().extras.getString(MissedCallNotifications.EXTRA_EVENT)))
+        MissedCallNotifications.dismissAsync(context, requireNotNull(active().extras.getString(MissedCallNotifications.EXTRA_EVENT)), singleOnly = true).join()
         assertTrue(manager.activeNotifications.isEmpty())
     }
 
@@ -273,6 +274,9 @@ class CallNotificationBadgesTest {
         missed.show(call("0700000002"), "Mara Ionescu", null) { null }
         requireNotNull(active().deleteIntent).send()
         org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+        kotlinx.coroutines.withTimeout(5000) {
+            while (manager.activeNotifications.isNotEmpty()) kotlinx.coroutines.delay(10)
+        }
         assertTrue(manager.activeNotifications.isEmpty())
         assertNull(MissedCallBadgeState.read(context))
         missed.show(call(), "Test Alexandru Butica", null) { null }

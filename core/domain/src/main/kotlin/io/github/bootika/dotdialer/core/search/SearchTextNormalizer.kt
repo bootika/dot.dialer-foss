@@ -15,10 +15,14 @@ object SearchTextNormalizer {
 
     fun normalize(text: String, foldDiacritics: Boolean): String {
         val lowercase = text.lowercase(Locale.ROOT)
-        if (!foldDiacritics) return lowercase
+        if (!foldDiacritics || lowercase.all { it.code < 128 }) return lowercase
 
         return buildString(lowercase.length) {
             lowercase.forEach { character ->
+                if (character.code < 128) {
+                    append(character)
+                    return@forEach
+                }
                 val replacement = SPECIAL_LATIN_FOLD[character]
                 if (replacement != null) {
                     append(replacement)
@@ -32,7 +36,7 @@ object SearchTextNormalizer {
         }
     }
 
-    fun normalizePhone(value: String): String = value.filter(Char::isDigit)
+    fun normalizePhone(value: String): String = if (value.all(Char::isDigit)) value else value.filter(Char::isDigit)
 
     /**
      * Stable identity used when the same phone number is written in local or international form.
@@ -46,19 +50,36 @@ object SearchTextNormalizer {
 
     fun toT9(value: String, foldDiacritics: Boolean): String = buildString {
         normalize(value, foldDiacritics).forEach { character ->
-            when (character) {
-                in 'a'..'c' -> append('2')
-                in 'd'..'f' -> append('3')
-                in 'g'..'i' -> append('4')
-                in 'j'..'l' -> append('5')
-                in 'm'..'o' -> append('6')
-                in 'p'..'s' -> append('7')
-                in 't'..'v' -> append('8')
-                in 'w'..'z' -> append('9')
-                in '0'..'9' -> append(character)
-                else -> append(WORD_SEPARATOR)
+            append(digit(character))
+        }
+    }
+
+    // Match a word prefix directly in already normalized text. No retained T9 copy.
+    internal fun matchesT9(text: String, query: String): Boolean {
+        if (query.isEmpty()) return false
+        var position = 0
+        for (character in text) {
+            val current = digit(character)
+            if (current == WORD_SEPARATOR) position = 0
+            else if (position >= 0) {
+                if (current != query[position]) position = -1
+                else if (++position == query.length) return true
             }
         }
+        return false
+    }
+
+    private fun digit(character: Char): Char = when (character) {
+        in 'a'..'c' -> '2'
+        in 'd'..'f' -> '3'
+        in 'g'..'i' -> '4'
+        in 'j'..'l' -> '5'
+        in 'm'..'o' -> '6'
+        in 'p'..'s' -> '7'
+        in 't'..'v' -> '8'
+        in 'w'..'z' -> '9'
+        in '0'..'9' -> character
+        else -> WORD_SEPARATOR
     }
 
     fun contains(text: String, query: String, foldDiacritics: Boolean): Boolean {

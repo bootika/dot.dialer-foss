@@ -19,6 +19,7 @@ import dev.goodwy.rphone.MainActivity
 import dev.goodwy.rphone.R
 import java.util.WeakHashMap
 import java.util.UUID
+import kotlinx.coroutines.launch
 
 /** Serialized, persistent count; posting a system notification is asynchronous on real devices. */
 internal class MissedCallNotifications(
@@ -34,8 +35,19 @@ internal class MissedCallNotifications(
         private const val EXTRA_NAMES = "missed_call_names"
         private const val MAX_NAMES = 8
         private val lock = Any()
-        private var generation = 0L
+        @Volatile private var generation = 0L
         private val publishedCalls = WeakHashMap<Call, Boolean>()
+
+        private val dismissals = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+
+        fun dismissAsync(context: Context, event: String, singleOnly: Boolean) = dismissals.launch {
+            try {
+                if (singleOnly) dismissSingle(context, event) else dismiss(context, event)
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                Log.w("CallNotification", "Missed-call dismissal failed: " + error.javaClass.simpleName)
+            }
+        }
 
         fun dismissSingle(context: Context, event: String) = synchronized(lock) {
             val state = MissedCallBadgeState.read(context)
@@ -106,7 +118,7 @@ internal class MissedCallNotifications(
         }
     }
 
-    fun generationToken(): Long = synchronized(lock) { generation }
+    fun generationToken(): Long = generation
 
     suspend fun show(call: Call, name: String, photoUri: String?, loadPhoto: suspend (String?) -> Bitmap?) =
         showFromGeneration(generationToken(), call, name, photoUri, loadPhoto)
@@ -116,7 +128,15 @@ internal class MissedCallNotifications(
         val allowedNumber = notificationCallerNumber(call)
         val photo = if (allowedNumber.isNotBlank()) loadPhoto(photoUri) else null
         val identity = notificationCallerIdentity(context, call, name, photo)
-        val snapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { callLogSnapshot() }
+        val snapshot = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                MissedCallBadgeState.awaitLoaded(context)
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                Log.w("CallNotification", "Unable to prepare missed-call badge state", error)
+            }
+            callLogSnapshot()
+        }
         synchronized(lock) {
             if (startedAt != generation || publishedCalls.containsKey(call)) return
             try {

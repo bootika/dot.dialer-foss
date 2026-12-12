@@ -235,26 +235,14 @@ fun ContactEditScreen(
         )
     }
 
-    val phoneNumbers = rememberSaveable(existingContact, saver = contactEditListSaver<String>()) {
-        mutableStateListOf<String>().apply { 
-            if (existingContact != null && existingContact.phoneNumbers.isNotEmpty()) {
-                addAll(existingContact.phoneNumbers)
-            } else if (!initialPhone.isNullOrBlank()) {
-                add(initialPhone)
-            }
-            if (isEmpty()) add("") 
-        } 
+    val initialDetails = remember(existingContact, initialPhone) {
+        initialDialpadPhones(existingContact, initialPhone)
     }
-
+    val phoneNumbers = rememberSaveable(existingContact, saver = contactEditListSaver<String>()) {
+        mutableStateListOf<String>().apply { addAll(initialDetails.map { it.number }) }
+    }
     val phoneDetails = rememberSaveable(existingContact, saver = contactEditListSaver<ContactPhoneDetail>()) {
-        mutableStateListOf<ContactPhoneDetail>().apply {
-            if (existingContact != null && existingContact.phoneDetails.isNotEmpty()) {
-                addAll(existingContact.phoneDetails)
-            } else if (!initialPhone.isNullOrBlank()) {
-                add(ContactPhoneDetail(Phone.TYPE_MOBILE, null, initialPhone))
-            }
-            if (isEmpty()) addAll(phoneNumbers.map { ContactPhoneDetail(number = it) })
-        }
+        mutableStateListOf<ContactPhoneDetail>().apply { addAll(initialDetails) }
     }
     
     val extensions = rememberSaveable(existingContact, saver = contactEditListSaver<dev.goodwy.rphone.controller.util.PhoneExtension>()) {

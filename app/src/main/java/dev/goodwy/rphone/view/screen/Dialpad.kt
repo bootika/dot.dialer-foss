@@ -10,7 +10,6 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.os.Build
-import android.provider.ContactsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.*
@@ -288,7 +287,7 @@ fun DialPadContent(
         val installedTelegram = messengerPackages["Telegram"]?.let { context.getInstalledMessenger(it) }
         val installedSignal = messengerPackages["Signal"]?.let { context.getInstalledMessenger(it) }
         val initiateMessage = { number: String ->
-            context.startActivity(
+            context.launchDialpadAction(
                 Intent(
                     Intent.ACTION_VIEW,
                     "sms:$number".toUri()
@@ -332,6 +331,16 @@ fun DialPadContent(
             prefs.getBoolean(PreferenceManager.KEY_SEARCH_DIACRITIC_NORMALIZATION, true)
         }
         // Home and the dialpad now use the exact same immutable index and matching rules.
+        var pendingAdd by rememberSaveable { mutableStateOf<String?>(null) }
+        pendingAdd?.let { phone ->
+            AddNumberPicker(allContacts, displayOrder, foldSearchDiacritics, { pendingAdd = null }) { contact ->
+                pendingAdd = null
+                navigator?.navigate(ContactEditScreenDestination(
+                    contactId = contact.id,
+                    initialPhone = phone.takeUnless { contact.phoneNumbers.containsDialedNumber(it) },
+                ))
+            }
+        }
         val sharedSearchIndex = remember(allContacts, logs) {
             DotDialerSearchIndex.build(allContacts, logs)
         }
@@ -1049,16 +1058,10 @@ fun DialPadContent(
                                         Surface(
                                             onClick = {
                                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                val intent =
-                                                    Intent(Intent.ACTION_INSERT_OR_EDIT).apply {
-                                                        type =
-                                                            ContactsContract.Contacts.CONTENT_ITEM_TYPE
-                                                        putExtra(
-                                                            ContactsContract.Intents.Insert.PHONE,
-                                                            number
-                                                        )
-                                                    }
-                                                context.startActivity(intent)
+                                                context.launchDialpadAction(addNumberIntent(number)) {
+                                                    if (navigator != null) pendingAdd = number
+                                                    else context.dialpadActionFailed()
+                                                }
                                             },
                                             shape = RoundedCornerShape(50.dp),
                                             color = MaterialTheme.colorScheme.primary,
@@ -1583,7 +1586,7 @@ fun DialPadContent(
                                                                             type = "text/plain"
                                                                             putExtra(Intent.EXTRA_TEXT, number)
                                                                         }
-                                                                        context.startActivity(Intent.createChooser(shareIntent, null))
+                                                                        context.launchDialpadAction(Intent.createChooser(shareIntent, null))
                                                                     }
                                                                 )
                                                             }

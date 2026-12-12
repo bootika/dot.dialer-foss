@@ -15,6 +15,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
 class DialpadActionsTest {
+    @org.junit.After fun cleanup() = org.koin.core.context.stopKoin()
+
     @Test fun missingOrBlockedHandlerTriggersFallbackExactlyOnce() {
         for (error in listOf(ActivityNotFoundException(), SecurityException(), null)) {
             val context = object : ContextWrapper(null) {

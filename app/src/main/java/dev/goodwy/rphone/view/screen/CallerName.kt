@@ -12,7 +12,15 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
@@ -33,6 +41,25 @@ internal val callerNameEasing = Easing { t ->
 
 internal fun callerNameTravelMillis(distanceDp: Float): Int =
     (distanceDp * 1000f / 28f).toInt().coerceAtLeast(1600)
+
+// Keep the mask on the viewport, outside the scrolling content.
+internal fun Modifier.callerNameFade(scroll: ScrollState): Modifier =
+    graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+        .drawWithCache {
+            val edge = minOf(16.dp.toPx(), size.width / 4f).coerceAtLeast(1f)
+            val left = Brush.horizontalGradient(listOf(Color.Black, Color.Transparent), 0f, edge)
+            val right = Brush.horizontalGradient(listOf(Color.Transparent, Color.Black), size.width - edge, size.width)
+            onDrawWithContent {
+                drawContent()
+                val start = scroll.value
+                val end = scroll.maxValue - start
+                val rtl = layoutDirection == LayoutDirection.Rtl
+                val leftHidden = if (rtl) end else start
+                val rightHidden = if (rtl) start else end
+                if (leftHidden > 0) drawRect(left, alpha = minOf(1f, leftHidden / edge), blendMode = BlendMode.DstOut)
+                if (rightHidden > 0) drawRect(right, alpha = minOf(1f, rightHidden / edge), blendMode = BlendMode.DstOut)
+            }
+        }
 
 @Composable
 internal fun CallerName(name: String) = key(name) {
@@ -58,7 +85,9 @@ internal fun CallerName(name: String) = key(name) {
     }
     Text(
         text = phoneDisplayText(name),
-        modifier = Modifier.horizontalScroll(scroll, enabled = false),
+        modifier = Modifier
+            .then(if (distance in 1 until Int.MAX_VALUE) Modifier.callerNameFade(scroll) else Modifier)
+            .horizontalScroll(scroll, enabled = false),
         style = MaterialTheme.typography.headlineMedium,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.onSurface,

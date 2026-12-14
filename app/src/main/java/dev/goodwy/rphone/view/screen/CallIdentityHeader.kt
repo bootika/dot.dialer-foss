@@ -67,15 +67,7 @@ internal fun CallIdentityHeader(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier.absorbSupplementalIdentityHeight(identityVerticalCompensationDp).testTag("callIdentityHeader"),
     ) {
-        Text(
-            text = dev.goodwy.rphone.view.components.phoneDisplayText(contactName),
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurface,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        CallerName(contactName)
         companyName?.let { company ->
             Spacer(modifier = Modifier.height(2.dp))
             Text(

@@ -27,6 +27,49 @@ internal data class DialpadKeyTextLayout(
     val fitted: Boolean = false,
 )
 
+// A grid has at most a few distinct cell sizes from rounding weighted rows/columns.
+internal class DialpadKeySizing(
+    private val legacy: DialpadKeyTextLayout,
+    private val density: Density,
+    private val measurer: TextMeasurer?,
+    private val compact: Boolean,
+    private val factor: Float,
+) {
+    private val sizes = mutableMapOf<Pair<Dp, Dp>, DialpadKeyTextLayout>()
+    val needsConstraints get() = measurer != null
+
+    fun layout(width: Dp, height: Dp): DialpadKeyTextLayout {
+        val text = measurer ?: return legacy
+        val size = width to height
+        sizes[size]?.let { return it }
+        if (sizes.size >= 8) sizes.clear()
+        return fitDialpadKeyText(legacy, density, text, width, height, compact, factor)
+            .also { sizes[size] = it }
+    }
+
+    fun reservedHeight(style: TextStyle): Dp = with(density) {
+        requireNotNull(measurer).measure(AnnotatedString("WXYZ"), style, maxLines = 1).size.height.toDp()
+    }
+}
+
+@Composable
+internal fun rememberDialpadKeySizing(compact: Boolean, scaleFactor: Float): DialpadKeySizing {
+    val density = LocalDensity.current
+    val measurer = if (density.fontScale > 1.2f) rememberTextMeasurer() else null
+    val factor = scaleFactor.coerceIn(0.6f, 1.4f)
+    val typography = MaterialTheme.typography
+    return remember(typography, compact, factor, density, measurer) {
+        val legacy = DialpadKeyTextLayout(
+            typography.headlineMedium.copy(
+                fontSize = ((if (compact) 18f else 28f) * factor).sp,
+                fontWeight = FontWeight.Medium,
+            ),
+            typography.labelSmall.copy(fontSize = (10f * factor).sp, letterSpacing = 1.sp),
+        )
+        DialpadKeySizing(legacy, density, measurer, compact, factor)
+    }
+}
+
 @Composable
 internal fun DialpadKeyLabels(
     number: String,
@@ -35,20 +78,9 @@ internal fun DialpadKeyLabels(
     scaleFactor: Float,
     width: Dp,
     height: Dp,
+    sizing: DialpadKeySizing = rememberDialpadKeySizing(compact, scaleFactor),
 ) {
-    val density = LocalDensity.current
-    val measurer = rememberTextMeasurer()
-    val factor = scaleFactor.coerceIn(0.6f, 1.4f)
-    val legacy = DialpadKeyTextLayout(
-        MaterialTheme.typography.headlineMedium.copy(
-            fontSize = ((if (compact) 18f else 28f) * factor).sp,
-            fontWeight = FontWeight.Medium,
-        ),
-        MaterialTheme.typography.labelSmall.copy(fontSize = (10f * factor).sp, letterSpacing = 1.sp),
-    )
-    val layout = remember(legacy, density, width, height, compact, factor, measurer) {
-        fitDialpadKeyText(legacy, density, measurer, width, height, compact, factor)
-    }
+    val layout = sizing.layout(width, height)
     val textModifier = if (layout.fitted) Modifier.fillMaxWidth() else Modifier
     val textAlignment = if (layout.fitted) TextAlign.Center else TextAlign.Unspecified
     Text(text = number, style = layout.digit, fontWeight = FontWeight.Medium,
@@ -61,8 +93,7 @@ internal fun DialpadKeyLabels(
             maxLines = if (layout.fitted) 1 else Int.MAX_VALUE)
     } else if (layout.fitted) {
         // Preserve the same digit baseline as the letter-bearing keys in the fallback grid.
-        val reservedHeight = measurer.measure(AnnotatedString("WXYZ"), layout.letters, maxLines = 1).size.height
-        Spacer(Modifier.height(with(density) { reservedHeight.toDp() }))
+        Spacer(Modifier.height(sizing.reservedHeight(layout.letters)))
     }
 }
 

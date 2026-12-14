@@ -764,6 +764,7 @@ fun DialPadContent(
                                 "9" to "WXYZ",
                                 "0" to "+"
                             )
+                            val keySizing = rememberDialpadKeySizing(true, 1f)
                             keys.forEach { row ->
                                 Row(
                                     modifier = Modifier
@@ -773,6 +774,7 @@ fun DialPadContent(
                                 ) {
                                     row.forEach { key ->
                                         DialPadKey(
+                                            sizing = keySizing,
                                             number = key,
                                             letters = subKeys[key] ?: "",
                                             onClick = { digit -> insertAtCursor(digit) },
@@ -1715,6 +1717,7 @@ fun DialPadContent(
                                                 "0" to "+"
                                             )
 
+                                            val keySizing = rememberDialpadKeySizing(false, scaleFactor)
                                             keys.forEach { row ->
                                                 Row(
                                                     modifier = Modifier.fillMaxWidth()
@@ -1723,6 +1726,7 @@ fun DialPadContent(
                                                 ) {
                                                     row.forEach { key ->
                                                         DialPadKey(
+                                                            sizing = keySizing,
                                                             number = key,
                                                             letters = subKeys[key] ?: "",
                                                             onClick = { digit ->
@@ -1973,7 +1977,7 @@ fun DialerActionExpressive(
 }
 
 @Composable
-fun DialPadKey(
+internal fun DialPadKey(
     number: String,
     letters: String,
     onClick: (String) -> Unit,
@@ -1983,6 +1987,7 @@ fun DialPadKey(
     overrideWidth: Dp? = null,
     overrideHeight: Dp? = null,
     scaleFactor: Float = 1f,
+    sizing: DialpadKeySizing = rememberDialpadKeySizing(compact, scaleFactor),
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
@@ -2014,9 +2019,7 @@ fun DialPadKey(
             .size(width = keyWidth, height = keyHeight)
             .scale(scale)
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
-            val textWidth = maxWidth
-            val textHeight = maxHeight
+        val keyContent: @Composable (Dp, Dp) -> Unit = { textWidth, textHeight ->
             Column(
                 verticalArrangement = Arrangement.Center,
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -2055,8 +2058,13 @@ fun DialPadKey(
                         indication = ripple()
                     ),
             ) {
-                DialpadKeyLabels(number, letters, compact, scaleFactor, textWidth, textHeight)
+                DialpadKeyLabels(number, letters, compact, scaleFactor, textWidth, textHeight, sizing)
             }
+        }
+        if (sizing.needsConstraints) {
+            BoxWithConstraints(Modifier.fillMaxSize()) { keyContent(maxWidth, maxHeight) }
+        } else {
+            keyContent(keyWidth, keyHeight)
         }
     }
 }

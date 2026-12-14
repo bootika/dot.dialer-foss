@@ -167,6 +167,7 @@ import org.koin.compose.viewmodel.koinActivityViewModel
 fun UnifiedHomeScreen(
     navigator: DestinationsNavigator,
     externalDialNumber: String?,
+    externalRepeatId: Int = 0,
     onExternalDialDismiss: () -> Unit,
 ) {
     val permissionState = rememberMultiplePermissionsState(
@@ -261,9 +262,9 @@ fun UnifiedHomeScreen(
     val showSearchQuickActions = actionableNumber != null && externalDialNumber == null
     var browseContacts by rememberSaveable { mutableStateOf(false) }
     var showDialpad by remember { mutableStateOf(false) }
-    var externalKeypadOpen by rememberSaveable(externalDialNumber) { mutableStateOf(externalDialNumber != null) }
+    var externalKeypadOpen by rememberSaveable(externalDialNumber, externalRepeatId) { mutableStateOf(externalDialNumber != null) }
     fun closeExternalKeypad() { externalKeypadOpen = false }
-    val dismissKeypadOnScroll = remember(externalDialNumber) {
+    val dismissKeypadOnScroll = remember(externalDialNumber, externalRepeatId) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (source == NestedScrollSource.UserInput && available.y < 0f) closeExternalKeypad()
@@ -287,7 +288,7 @@ fun UnifiedHomeScreen(
     var deleteCallTarget by remember { mutableStateOf<PendingCallDeletion?>(null) }
     var selectedContactIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var selectedRecentIds by remember { mutableStateOf<Set<Long>>(emptySet()) }
-    LaunchedEffect(externalDialNumber) {
+    LaunchedEffect(externalDialNumber, externalRepeatId) {
         if (externalDialNumber == null) return@LaunchedEffect
         browseContacts = false
         query = ""
@@ -1333,7 +1334,9 @@ fun UnifiedHomeScreen(
                         Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                             .height((windowHeight * 0.53f).coerceAtMost(400.dp)).consumeWindowInsets(padding)) {
                             CompositionLocalProvider(LocalLiquidGlassBackdrop provides homeBackdrop) {
-                                DialPadContent(externalDialNumber, navigator, isBottomSheet = true, keypadOnly = true)
+                                androidx.compose.runtime.key(externalDialNumber, externalRepeatId) {
+                                    DialPadContent(externalDialNumber, navigator, isBottomSheet = true, keypadOnly = true)
+                                }
                             }
                         }
                     }

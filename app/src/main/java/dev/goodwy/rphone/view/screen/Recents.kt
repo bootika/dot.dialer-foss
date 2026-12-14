@@ -21,5 +21,7 @@ fun RecentScreen(
     val state = navBackStackEntry.savedStateHandle
     val numberFlow = remember(state) { state.getStateFlow<String?>(RECENTS_DIAL_NUMBER, null) }
     val externalNumber by numberFlow.collectAsStateWithLifecycle()
-    UnifiedHomeScreen(navigator, externalNumber) { state[RECENTS_DIAL_NUMBER] = null }
+    val repeatFlow = remember(state) { state.getStateFlow(dev.goodwy.rphone.RECENTS_DIAL_REPEAT, 0) }
+    val repeatId by repeatFlow.collectAsStateWithLifecycle()
+    UnifiedHomeScreen(navigator, externalNumber, repeatId) { state[RECENTS_DIAL_NUMBER] = null }
 }

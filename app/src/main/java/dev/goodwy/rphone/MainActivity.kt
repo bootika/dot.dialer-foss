@@ -140,6 +140,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private var defaultDialerRevision by mutableIntStateOf(0)
+    private var reusedForIntent = false
     private var intentState by mutableStateOf<Intent?>(null)
     private var phoneUpdateEntry: androidx.navigation.NavBackStackEntry? = null
 
@@ -747,6 +748,7 @@ class MainActivity : FragmentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        reusedForIntent = true
         phoneUpdateEntry = null
         AppDiagnostics.record(DiagnosticEvent.ActivityLifecycle(ActivityStage.NEW_INTENT))
         setIntent(intent)
@@ -792,7 +794,8 @@ class MainActivity : FragmentActivity() {
             // MainActivity only proxied this request. Leaving it in the history would make the
             // call end on Dot instead of the app from which the user initiated the call.
             intentState = null
-            finish()
+            // A direct call may now reach an existing Home. Only finish a new proxy.
+            if (!reusedForIntent) finish()
             return
         }
         target ?: return

@@ -17,6 +17,15 @@ import io.github.bootika.dotdialer.core.diagnostics.DialNumberStage
 import io.github.bootika.dotdialer.diagnostics.recordDialNumber
 
 internal const val RECENTS_DIAL_NUMBER = "recents_dial_number"
+internal const val RECENTS_DIAL_REPEAT = "recents_dial_repeat"
+
+internal fun androidx.lifecycle.SavedStateHandle.acceptExternalNumber(number: String) {
+    // A repeat may arrive after the user collapsed the keypad or edited the digits.
+    if (get<String>(RECENTS_DIAL_NUMBER) == number) {
+        this[RECENTS_DIAL_REPEAT] = (get<Int>(RECENTS_DIAL_REPEAT) ?: 0) + 1
+    }
+    this[RECENTS_DIAL_NUMBER] = number
+}
 
 internal fun MainActivity.navigateExternalTarget(navController: NavController, target: NavigationTarget) {
     when (target) {
@@ -31,7 +40,7 @@ internal fun MainActivity.navigateExternalTarget(navController: NavController, t
                 if (navController.currentDestination?.route != RecentScreenDestination.route) {
                     navController.openRecents()
                 }
-                navController.currentBackStackEntry?.savedStateHandle?.set(RECENTS_DIAL_NUMBER, target.number)
+                navController.currentBackStackEntry?.savedStateHandle?.acceptExternalNumber(target.number)
             } else {
                 navController.navigate(DialPadScreenDestination(initialNumber = target.number).route)
             }

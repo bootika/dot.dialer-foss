@@ -259,7 +259,9 @@ fun DialPadContent(
         }
         // Keep the draft holder in sync so dismissing the sheet (including swipe-down-to-dismiss)
         // and reopening it restores whatever digits were typed, instead of clearing them.
-        LaunchedEffect(number) { DialpadDraftHolder.pendingNumber = number }
+        if (!keypadOnly) {
+            LaunchedEffect(number) { DialpadDraftHolder.pendingNumber = number }
+        }
 
         // Collect USSD / MMI responses from CallService and show inline dialog
         val ussdResult by UssdRepository.response.collectAsStateWithLifecycle()

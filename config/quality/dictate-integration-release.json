@@ -13,6 +13,11 @@
   "artifactSigning": "Google Play signed installed consumer and provider packages",
   "installationMethod": "Google Play updates on physical Galaxy S25, verified with ADB package installer and version readback",
   "evidence": "Dialer 384 with an existing dot.dictate connection imported a fresh synthetic English WAV. The real provider in Dictate 320 returned the complete English transcript and its Romanian translation, both read back in Dialer. The Google Play provider base APK was verified against its signing certificate for Android 16. Public tool exclusion is checked separately.",
+  "internalCandidate": {
+    "status": "pending_device_verification",
+    "versionCode": 424,
+    "consumerSourceSha256": "5878725c8d7389d6e7bcb3e28b71e3d51be0d7759bd548b871c30c29d5cb946e"
+  },
   "approvedOpenCandidate": {
     "status": "pending_device_verification",
     "versionCode": 380,

@@ -28,7 +28,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.material.icons.automirrored.rounded.ArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PhoneForwarded
@@ -443,6 +442,7 @@ internal fun IncomingCallSecondaryActionCells(
         CallScreenActionButton(
             label = stringResource(R.string.message),
             icon = CallControlIcons.Message,
+            indicator = CallActionIndicator.Menu,
             useLiquidGlass = useLg,
             useBlur = useBlur,
             blurIntensity = blurIntensity,
@@ -451,6 +451,7 @@ internal fun IncomingCallSecondaryActionCells(
         CallScreenActionButton(
             label = stringResource(R.string.remind_me),
             icon = CallControlIcons.Reminder,
+            indicator = CallActionIndicator.Menu,
             useLiquidGlass = useLg,
             useBlur = useBlur,
             blurIntensity = blurIntensity,
@@ -460,6 +461,7 @@ internal fun IncomingCallSecondaryActionCells(
             CallScreenActionButton(
                 label = stringResource(R.string.more),
                 icon = CallControlIcons.MoreHorizontal,
+                indicator = CallActionIndicator.Menu,
                 useLiquidGlass = useLg,
                 useBlur = useBlur,
                 blurIntensity = blurIntensity,
@@ -976,6 +978,32 @@ fun CallWaveAvatar(
     }
 }
 
+enum class CallActionIndicator { Cycle, Menu }
+
+@Composable
+private fun CallActionMark(indicator: CallActionIndicator, color: Color, modifier: Modifier) {
+    Canvas(modifier.size(10.dp, 8.dp)) {
+        val width = 1.5.dp.toPx()
+        val inset = width / 2f
+        val style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val mark = Path()
+        if (indicator == CallActionIndicator.Cycle) {
+            val arm = (size.height - width) / 2f
+            for (x in listOf(inset, size.width - inset - arm)) {
+                mark.moveTo(x, inset)
+                mark.lineTo(x + arm, center.y)
+                mark.lineTo(x, size.height - inset)
+            }
+        } else {
+            val rise = (size.width - width) / 4f
+            mark.moveTo(inset, center.y - rise)
+            mark.lineTo(center.x, center.y + rise)
+            mark.lineTo(size.width - inset, center.y - rise)
+        }
+        drawPath(mark, color, style = style)
+    }
+}
+
 /**
  * The compact circular action used by the approved Dot Dialer call screen.
  * Keeping the circle independent from the label prevents longer translations
@@ -992,7 +1020,7 @@ fun CallScreenActionButton(
     useLiquidGlass: Boolean = false,
     useBlur: Boolean = false,
     blurIntensity: Float = 20f,
-    hasMenu: Boolean = false,
+    indicator: CallActionIndicator? = null,
     toggleState: Boolean? = null,
     onClick: () -> Unit,
 ) {
@@ -1072,13 +1100,8 @@ fun CallScreenActionButton(
                     tint = contentColor,
                     modifier = Modifier.size(callActionIconSize(icon)),
                 )
-                if (hasMenu) {
-                    Icon(
-                        Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.audio_output_title),
-                        tint = contentColor,
-                        modifier = Modifier.offset(x = audioChevronOffset(icon)).size(18.dp),
-                    )
+                if (indicator != null && enabled) {
+                    CallActionMark(indicator, contentColor, Modifier.offset(x = callIndicatorOffset(icon)))
                 }
             }
         }

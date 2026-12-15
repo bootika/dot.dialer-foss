@@ -984,6 +984,7 @@ private fun ExpressiveCallScreenContent(
                                             icon = CallControlIcons.More,
                                             label = stringResource(R.string.more),
                                             enabled = controls.more,
+                                            indicator = CallActionIndicator.Menu,
                                             useLiquidGlass = useLgCallScreen,
                                             useBlur = useBlurCallScreen,
                                             blurIntensity = blurIntensity,

@@ -17,11 +17,8 @@ import dev.goodwy.rphone.controller.util.supportedCallAudioRoutes
 import dev.goodwy.rphone.view.theme.DotDialerTheme
 import java.io.File
 import org.junit.Assert.assertEquals
-import dev.goodwy.rphone.controller.util.PreferenceManager
-import org.koin.core.context.startKoin
-import org.koin.core.context.stopKoin
-import org.koin.dsl.module
-import org.junit.After
+import androidx.compose.foundation.layout.Column
+import dev.goodwy.rphone.view.components.CallControlIcons
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -38,7 +35,6 @@ class CallAudioActionTest {
     private val audio = mutableStateOf(CallScreenAudioSnapshot(supportedRouteMask = pair))
     private val requests = mutableListOf<Int>()
 
-    @After fun cleanup() { stopKoin() }
 
     private fun mount() {
         rule.setContent {
@@ -68,47 +64,53 @@ class CallAudioActionTest {
         button().assertIsNotEnabled()
     }
 
-    @Test fun accessoryOpensPickerAndDisconnectClosesIt() {
-        val prefs = PreferenceManager(rule.activity.applicationContext)
-        startKoin { modules(module { single { prefs } }) }
-        audio.value = CallScreenAudioSnapshot(supportedRouteMask = pair or ROUTE_BLUETOOTH)
+    @Test fun cycleWithoutPickerAndReturnToToggleAfterDisconnect() {
+        val mask = pair or ROUTE_BLUETOOTH
+        audio.value = CallScreenAudioSnapshot(supportedRouteMask = mask)
         mount()
-        rule.onNodeWithText("Handset").assertExists()
-        button().performClick()
-        rule.onNodeWithText("Audio Output").assertExists()
-        rule.onNodeWithText("Headset").assertDoesNotExist()
-        rule.onNodeWithText("Bluetooth").performClick()
-        assertEquals(listOf(ROUTE_BLUETOOTH), requests)
-        audio.value = audio.value.copy(route = ROUTE_BLUETOOTH, bluetoothDeviceName = "Audio 1")
-        rule.onNodeWithText("Audio 1").assertExists()
-        button().performClick()
-        rule.onNodeWithText("Speaker").performClick()
-        assertEquals(listOf(ROUTE_BLUETOOTH, ROUTE_SPEAKER), requests)
+        for ((from, to) in listOf(
+            ROUTE_EARPIECE to ROUTE_BLUETOOTH,
+            ROUTE_BLUETOOTH to ROUTE_SPEAKER,
+            ROUTE_SPEAKER to ROUTE_EARPIECE,
+        )) {
+            audio.value = CallScreenAudioSnapshot(route = from, supportedRouteMask = mask, bluetoothDeviceName = "Audio 1")
+            if (from == ROUTE_BLUETOOTH) rule.onNodeWithText("Audio 1").assertExists()
+            val count = requests.size
+            button().performClick()
+            rule.onNodeWithText("Audio Output").assertDoesNotExist()
+            assertEquals(count + 1, requests.size)
+            assertEquals(to, requests.last())
+        }
         audio.value = CallScreenAudioSnapshot(route = ROUTE_WIRED_HEADSET,
             supportedRouteMask = ROUTE_SPEAKER or ROUTE_WIRED_HEADSET)
         rule.onNodeWithText("Headset").assertExists()
         button().performClick()
-        rule.onNodeWithText("Audio Output").assertExists()
-        rule.onNodeWithText("Bluetooth").assertDoesNotExist()
+        assertEquals(ROUTE_SPEAKER, requests.last())
         audio.value = CallScreenAudioSnapshot(supportedRouteMask = pair)
-        rule.onNodeWithText("Audio Output").assertDoesNotExist()
-        button().assertIsOff()
-        assertEquals(2, requests.size)
+        button().assertIsOff().performClick()
+        assertEquals(5, requests.size)
+        assertEquals(ROUTE_SPEAKER, requests.last())
     }
 
     @Test fun renderRouteStates() {
         rule.setContent {
             DotDialerTheme(systemDark = false) {
-                Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
+                  Row {
                     for (route in listOf(ROUTE_EARPIECE, ROUTE_SPEAKER, ROUTE_BLUETOOTH, ROUTE_WIRED_HEADSET)) {
                         val mask = pair or ROUTE_BLUETOOTH or route
                         CallAudioAction(CallScreenAudioSnapshot(route = route, supportedRouteMask = mask),
                             supportedCallAudioRoutes(mask), true, false, false, 20f) {}
                     }
+                  }
+                  Row {
+                      IncomingCallSecondaryActionCells(false, false, 20f, true, {}, {}, {})
+                      CallScreenActionButton(CallControlIcons.More, "More", indicator = CallActionIndicator.Menu) {}
+                  }
                 }
             }
         }
-        rule.onAllNodesWithTag("callRoundActionSurface").assertCountEquals(4)
+        rule.onAllNodesWithTag("callRoundActionSurface").assertCountEquals(8)
         val centers = rule.onAllNodesWithTag("callRoundActionSurface").fetchSemanticsNodes()
             .map { it.boundsInWindow.center }
         rule.runOnIdle {
@@ -121,16 +123,17 @@ class CallAudioActionTest {
                 val cy = center.y.toInt()
                 fun ink(x: Int) = (-12..12).any { dy ->
                     val red = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + dy))
-                    if (i == 0) red < 110 else red > 150
+                    if (i == 0 || i >= 4) red < 110 else red > 150
                 }
-                val glyphEnd = (0..15).last { ink(it) } + 1
-                val arrow = (16..28).filter { ink(it) }
+                val split = if (i == 7) 10 else 15
+                val glyphEnd = (0..split).last { ink(it) } + 1
+                val arrow = (split+1..28).filter { ink(it) }
                 val inner = arrow.first() - glyphEnd
                 val outer = 34 - arrow.last() - 1
                 assertEquals("route $i: inner and outer margins", inner.toDouble(), outer.toDouble(), 1.0)
             }
             File("build/audio-buttons.png").outputStream().use {
-                Bitmap.createBitmap(bitmap, 0, 0, view.width, 160).compress(Bitmap.CompressFormat.PNG, 100, it)
+                Bitmap.createBitmap(bitmap, 0, 0, view.width, 215).compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
     }

@@ -1,7 +1,7 @@
 package dev.goodwy.rphone.view.screen
 
 import android.telecom.CallAudioState
-import android.view.HapticFeedbackConstants
+import dev.goodwy.rphone.controller.util.nextCallAudioRoute
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Icon
@@ -27,13 +25,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.IntOffset
@@ -44,7 +40,6 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.controller.util.PreferenceManager
-import dev.goodwy.rphone.view.components.RillSelectionDialog
 import kotlin.math.roundToInt
 
 @Composable
@@ -67,7 +62,6 @@ internal fun CallAudioAction(
 ) {
     val available = enabled && routes.size > 1
     val external = routes.any { it == CallAudioState.ROUTE_BLUETOOTH || it == CallAudioState.ROUTE_WIRED_HEADSET }
-    val picker = remember(routes, available) { mutableStateOf(false) }
     val speaker = CallAudioState.ROUTE_SPEAKER
     val displayed = if (external) audio.route else speaker
     CallScreenActionButton(
@@ -75,34 +69,13 @@ internal fun CallAudioAction(
         label = routeLabel(displayed, audio.bluetoothDeviceName),
         enabled = available,
         isActive = if (external) audio.route != CallAudioState.ROUTE_EARPIECE else audio.route == speaker,
-        hasMenu = available && external,
+        indicator = if (available && external) CallActionIndicator.Cycle else null,
         toggleState = if (external) null else audio.route == speaker,
         useLiquidGlass = useLiquidGlass,
         useBlur = useBlur,
         blurIntensity = blurIntensity,
     ) {
-        if (external) picker.value = true
-        else onRouteSelected(if (audio.route == speaker) CallAudioState.ROUTE_EARPIECE else speaker)
-    }
-    if (picker.value && available && external) {
-        val view = LocalView.current
-        val options = routes.map { it to routeLabel(it, audio.bluetoothDeviceName) }
-        RillSelectionDialog(
-            onDismissRequest = { picker.value = false },
-            title = stringResource(R.string.audio_output_title),
-            items = options,
-            itemLabel = { it.second },
-            onItemSelected = {
-                picker.value = false
-                if (it.first != audio.route) {
-                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-                    onRouteSelected(it.first)
-                }
-            },
-            isSelected = { it.first == audio.route },
-            icon = Icons.AutoMirrored.Rounded.VolumeUp,
-            itemIcon = { callAudioRouteIcon(it.first) },
-        )
+        nextCallAudioRoute(audio.route, audio.supportedRouteMask)?.let(onRouteSelected)
     }
 }
 

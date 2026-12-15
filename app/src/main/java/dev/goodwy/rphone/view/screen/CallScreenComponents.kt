@@ -461,7 +461,6 @@ internal fun IncomingCallSecondaryActionCells(
             CallScreenActionButton(
                 label = stringResource(R.string.more),
                 icon = CallControlIcons.MoreHorizontal,
-                indicator = CallActionIndicator.Menu,
                 useLiquidGlass = useLg,
                 useBlur = useBlur,
                 blurIntensity = blurIntensity,
@@ -1096,7 +1095,9 @@ fun CallScreenActionButton(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = label,
+                    contentDescription = if (indicator == CallActionIndicator.Cycle) {
+                        "${stringResource(R.string.audio_output_title)}, $label"
+                    } else label,
                     tint = contentColor,
                     modifier = Modifier.size(callActionIconSize(icon)),
                 )

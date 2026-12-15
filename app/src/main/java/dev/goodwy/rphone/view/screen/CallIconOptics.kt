@@ -28,8 +28,6 @@ internal fun callIndicatorOffset(icon: ImageVector): Dp {
         CallControlIcons.Speaker -> size * (10f / 24f) + cap
         DotDialerHandsetIcon -> size * (25f * 1.45f / 108f)
         CallControlIcons.Message, CallControlIcons.Reminder -> size * (9f / 24f) + cap
-        CallControlIcons.More -> 2.15.dp
-        CallControlIcons.MoreHorizontal -> size * (6.5f / 24f) + 2.15.dp
         else -> size / 2
     }
     return (CALL_SCREEN_ACTION_DIAMETER_DP.dp / 2 + edge) / 2

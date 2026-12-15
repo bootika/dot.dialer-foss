@@ -105,7 +105,7 @@ class CallAudioActionTest {
                   }
                   Row {
                       IncomingCallSecondaryActionCells(false, false, 20f, true, {}, {}, {})
-                      CallScreenActionButton(CallControlIcons.More, "More", indicator = CallActionIndicator.Menu) {}
+                      CallScreenActionButton(CallControlIcons.More, "More") {}
                   }
                 }
             }
@@ -125,7 +125,11 @@ class CallAudioActionTest {
                     val red = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + dy))
                     if (i == 0 || i >= 4) red < 110 else red > 150
                 }
-                val split = if (i == 7) 10 else 15
+                if (i >= 6) {
+                    assertEquals("More should have no arrow", false, (14..28).any { ink(it) })
+                    continue
+                }
+                val split = 15
                 val glyphEnd = (0..split).last { ink(it) } + 1
                 val arrow = (split+1..28).filter { ink(it) }
                 val inner = arrow.first() - glyphEnd

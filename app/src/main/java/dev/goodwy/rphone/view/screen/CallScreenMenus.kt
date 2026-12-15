@@ -68,8 +68,13 @@ internal fun CallAudioAction(
         icon = callAudioRouteIcon(displayed),
         label = routeLabel(displayed, audio.bluetoothDeviceName),
         enabled = available,
-        isActive = if (external) audio.route != CallAudioState.ROUTE_EARPIECE else audio.route == speaker,
-        indicator = if (available && external) CallActionIndicator.Cycle else null,
+        isActive = external || audio.route == speaker,
+        indicator = if (available && external) {
+            val first = routes.indexOf(CallAudioState.ROUTE_EARPIECE).coerceAtLeast(0)
+            val index = routes.indexOf(audio.route)
+            // Rotate the existing cycle to start at the handset without changing tap order.
+            if (index < 0) null else CallActionIndicator.Cycle(routes.size, (index - first + routes.size) % routes.size)
+        } else null,
         toggleState = if (external) null else audio.route == speaker,
         useLiquidGlass = useLiquidGlass,
         useBlur = useBlur,

@@ -977,29 +977,36 @@ fun CallWaveAvatar(
     }
 }
 
-enum class CallActionIndicator { Cycle, Menu }
+sealed interface CallActionIndicator {
+    data object Menu : CallActionIndicator
+    data class Cycle(val count: Int, val active: Int) : CallActionIndicator
+}
 
 @Composable
-private fun CallActionMark(indicator: CallActionIndicator, color: Color, modifier: Modifier) {
-    Canvas(modifier.size(10.dp, 8.dp)) {
-        val width = 1.5.dp.toPx()
-        val inset = width / 2f
-        val style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        val mark = Path()
-        if (indicator == CallActionIndicator.Cycle) {
-            val arm = (size.height - width) / 2f
-            for (x in listOf(inset, size.width - inset - arm)) {
-                mark.moveTo(x, inset)
-                mark.lineTo(x + arm, center.y)
-                mark.lineTo(x, size.height - inset)
+private fun CallActionMark(indicator: CallActionIndicator, color: Color, icon: ImageVector) {
+    when (indicator) {
+        is CallActionIndicator.Cycle -> Canvas(
+            Modifier.offset(y = 19.dp).size((indicator.count * 8).dp, 6.dp),
+        ) {
+            val spacing = size.width / indicator.count
+            val outline = Stroke(1.dp.toPx())
+            repeat(indicator.count) { i ->
+                val position = Offset((i + 0.5f) * spacing, center.y)
+                if (i == indicator.active) drawCircle(color, 2.5.dp.toPx(), position)
+                else drawCircle(color, 2.dp.toPx(), position, alpha = 0.7f, style = outline)
             }
-        } else {
-            val rise = (size.width - width) / 4f
-            mark.moveTo(inset, center.y - rise)
-            mark.lineTo(center.x, center.y + rise)
-            mark.lineTo(size.width - inset, center.y - rise)
         }
-        drawPath(mark, color, style = style)
+        CallActionIndicator.Menu -> Canvas(Modifier.offset(x = callIndicatorOffset(icon)).size(10.dp, 8.dp)) {
+            val width = 1.5.dp.toPx()
+            val inset = width / 2f
+            val rise = (size.width - width) / 4f
+            val mark = Path().apply {
+                moveTo(inset, center.y - rise)
+                lineTo(center.x, center.y + rise)
+                lineTo(size.width - inset, center.y - rise)
+            }
+            drawPath(mark, color, style = Stroke(width, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
     }
 }
 
@@ -1095,14 +1102,15 @@ fun CallScreenActionButton(
             Box(contentAlignment = Alignment.Center) {
                 Icon(
                     imageVector = icon,
-                    contentDescription = if (indicator == CallActionIndicator.Cycle) {
-                        "${stringResource(R.string.audio_output_title)}, $label"
+                    contentDescription = if (indicator is CallActionIndicator.Cycle) {
+                        "${stringResource(R.string.audio_output_title)}, $label, ${indicator.active + 1}/${indicator.count}"
                     } else label,
                     tint = contentColor,
-                    modifier = Modifier.size(callActionIconSize(icon)),
+                    modifier = Modifier.size(callActionIconSize(icon))
+                        .offset(y = if (indicator is CallActionIndicator.Cycle) (-3).dp else 0.dp),
                 )
                 if (indicator != null && enabled) {
-                    CallActionMark(indicator, contentColor, Modifier.offset(x = callIndicatorOffset(icon)))
+                    CallActionMark(indicator, contentColor, icon)
                 }
             }
         }

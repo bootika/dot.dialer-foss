@@ -96,12 +96,19 @@ class CallAudioActionTest {
         rule.setContent {
             DotDialerTheme(systemDark = false) {
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
-                  Row {
-                    for (route in listOf(ROUTE_EARPIECE, ROUTE_SPEAKER, ROUTE_BLUETOOTH, ROUTE_WIRED_HEADSET)) {
-                        val mask = pair or ROUTE_BLUETOOTH or route
-                        CallAudioAction(CallScreenAudioSnapshot(route = route, supportedRouteMask = mask),
-                            supportedCallAudioRoutes(mask), true, false, false, 20f) {}
-                    }
+                  for (mask in listOf(pair or ROUTE_BLUETOOTH, pair or ROUTE_BLUETOOTH or ROUTE_WIRED_HEADSET,
+                      ROUTE_WIRED_HEADSET or ROUTE_SPEAKER, pair)) {
+                      Row {
+                          val order = if (mask == (ROUTE_SPEAKER or ROUTE_WIRED_HEADSET)) {
+                              listOf(ROUTE_SPEAKER, ROUTE_WIRED_HEADSET)
+                          } else listOf(ROUTE_EARPIECE, ROUTE_WIRED_HEADSET, ROUTE_BLUETOOTH, ROUTE_SPEAKER)
+                          for (route in order) {
+                              if (route and mask != 0) {
+                                  CallAudioAction(CallScreenAudioSnapshot(route = route, supportedRouteMask = mask),
+                                      supportedCallAudioRoutes(mask), true, false, false, 20f) {}
+                              }
+                          }
+                      }
                   }
                   Row {
                       IncomingCallSecondaryActionCells(false, false, 20f, true, {}, {}, {})
@@ -110,7 +117,7 @@ class CallAudioActionTest {
                 }
             }
         }
-        rule.onAllNodesWithTag("callRoundActionSurface").assertCountEquals(8)
+        rule.onAllNodesWithTag("callRoundActionSurface").assertCountEquals(15)
         val centers = rule.onAllNodesWithTag("callRoundActionSurface").fetchSemanticsNodes()
             .map { it.boundsInWindow.center }
         rule.runOnIdle {
@@ -123,9 +130,28 @@ class CallAudioActionTest {
                 val cy = center.y.toInt()
                 fun ink(x: Int) = (-12..12).any { dy ->
                     val red = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + dy))
-                    if (i == 0 || i >= 4) red < 110 else red > 150
+                    if (i == 9 || i >= 11) red < 110 else red > 150
                 }
-                if (i >= 6) {
+                if (i < 11) {
+                    val count = when (i) {
+                        in 0..2 -> 3
+                        in 3..6 -> 4
+                        in 7..8 -> 2
+                        else -> 0
+                    }
+                    val active = when (count) { 3 -> i; 4 -> i - 3; else -> i - 7 }
+                    fun bright(x: Int) = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + 19)) > 150
+                    assertEquals("button $i background", i == 9, bright(20))
+                    if (count == 0) {
+                        assertEquals(false, (-15..15).any { bright(it) != bright(20) })
+                    }
+                    repeat(count) { dot ->
+                        val x = 8 * dot - (count - 1) * 4
+                        assertEquals("button $i dot $dot", dot == active, bright(x))
+                    }
+                    continue
+                }
+                if (i >= 13) {
                     assertEquals("More should have no arrow", false, (14..28).any { ink(it) })
                     continue
                 }
@@ -137,7 +163,7 @@ class CallAudioActionTest {
                 assertEquals("route $i: inner and outer margins", inner.toDouble(), outer.toDouble(), 1.0)
             }
             File("build/audio-buttons.png").outputStream().use {
-                Bitmap.createBitmap(bitmap, 0, 0, view.width, 215).compress(Bitmap.CompressFormat.PNG, 100, it)
+                Bitmap.createBitmap(bitmap, 0, 0, view.width, 475).compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }
     }

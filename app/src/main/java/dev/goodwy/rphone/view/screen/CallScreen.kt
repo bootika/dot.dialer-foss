@@ -894,16 +894,6 @@ private fun ExpressiveCallScreenContent(
                             }
 
                             if (!hasExpandedCallPanel) {
-                                val audioRoute = screenAudio.route
-                                val bluetoothRouteLabel = screenAudio.bluetoothDeviceName
-                                val audioRouteLabel = when (audioRoute) {
-                                    CallAudioState.ROUTE_SPEAKER -> stringResource(R.string.audio_route_speaker)
-                                    CallAudioState.ROUTE_BLUETOOTH -> bluetoothRouteLabel.ifBlank {
-                                        stringResource(R.string.audio_route_bluetooth)
-                                    }
-                                    CallAudioState.ROUTE_WIRED_HEADSET -> stringResource(R.string.audio_route_headset)
-                                    else -> stringResource(R.string.audio_route_handset)
-                                }
                                 CallActionGrid(
                                     rowCounts = listOf(3, 3),
                                     modifier = Modifier
@@ -955,16 +945,16 @@ private fun ExpressiveCallScreenContent(
                                         ) {
                                             callViewModel.toggleMute()
                                         }
-                                        CallScreenActionButton(
-                                            icon = callAudioRouteIcon(audioRoute),
-                                            label = audioRouteLabel,
-                                            enabled = controls.audioRoute,
-                                            isActive = audioRoute != CallAudioState.ROUTE_EARPIECE,
-                                            useLiquidGlass = useLgCallScreen,
-                                            useBlur = useBlurCallScreen,
-                                            blurIntensity = blurIntensity,
-                                        ) {
-                                            callViewModel.cycleAudioRoute()
+                                        key(call) {
+                                            CallAudioAction(
+                                                audio = screenAudio,
+                                                routes = supportedAudioRoutes,
+                                                enabled = controls.audioRoute,
+                                                useLiquidGlass = useLgCallScreen,
+                                                useBlur = useBlurCallScreen,
+                                                blurIntensity = blurIntensity,
+                                                onRouteSelected = callViewModel::setAudioRoute,
+                                            )
                                         }
                                         CallScreenActionButton(
                                             icon = CallControlIcons.Note,

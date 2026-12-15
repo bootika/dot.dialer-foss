@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,42 +48,62 @@ import dev.goodwy.rphone.view.components.RillSelectionDialog
 import kotlin.math.roundToInt
 
 @Composable
-internal fun CallAudioRoutePicker(
-    audioState: CallAudioState?,
-    onDismiss: () -> Unit,
+private fun routeLabel(route: Int, bluetoothName: String): String = when (route) {
+    CallAudioState.ROUTE_SPEAKER -> stringResource(R.string.audio_route_speaker)
+    CallAudioState.ROUTE_BLUETOOTH -> bluetoothName.ifBlank { stringResource(R.string.audio_route_bluetooth) }
+    CallAudioState.ROUTE_WIRED_HEADSET -> stringResource(R.string.audio_route_headset)
+    else -> stringResource(R.string.audio_route_handset)
+}
+
+@Composable
+internal fun CallAudioAction(
+    audio: CallScreenAudioSnapshot,
+    routes: List<Int>,
+    enabled: Boolean,
+    useLiquidGlass: Boolean,
+    useBlur: Boolean,
+    blurIntensity: Float,
     onRouteSelected: (Int) -> Unit,
 ) {
-    val view = LocalView.current
-    val audio = callScreenAudioSnapshot(audioState)
-    val supported = audio.supportedRouteMask
-    val handsetLabel = stringResource(R.string.audio_route_handset)
-    val speakerLabel = stringResource(R.string.audio_route_speaker)
-    val headsetLabel = stringResource(R.string.audio_route_headset)
-    val bluetoothLabel = audio.bluetoothDeviceName.ifBlank { stringResource(R.string.audio_route_bluetooth) }
-    val options = remember(supported, handsetLabel, speakerLabel, headsetLabel, bluetoothLabel) {
-        buildList {
-            if ((supported and CallAudioState.ROUTE_EARPIECE) != 0) add(handsetLabel to CallAudioState.ROUTE_EARPIECE)
-            if ((supported and CallAudioState.ROUTE_SPEAKER) != 0) add(speakerLabel to CallAudioState.ROUTE_SPEAKER)
-            if ((supported and CallAudioState.ROUTE_WIRED_HEADSET) != 0) add(headsetLabel to CallAudioState.ROUTE_WIRED_HEADSET)
-            if ((supported and CallAudioState.ROUTE_BLUETOOTH) != 0) {
-                add(bluetoothLabel to CallAudioState.ROUTE_BLUETOOTH)
-            }
-        }
+    val available = enabled && routes.size > 1
+    val external = routes.any { it == CallAudioState.ROUTE_BLUETOOTH || it == CallAudioState.ROUTE_WIRED_HEADSET }
+    val picker = remember(routes, available) { mutableStateOf(false) }
+    val speaker = CallAudioState.ROUTE_SPEAKER
+    val displayed = if (external) audio.route else speaker
+    CallScreenActionButton(
+        icon = callAudioRouteIcon(displayed),
+        label = routeLabel(displayed, audio.bluetoothDeviceName),
+        enabled = available,
+        isActive = if (external) audio.route != CallAudioState.ROUTE_EARPIECE else audio.route == speaker,
+        hasMenu = available && external,
+        toggleState = if (external) null else audio.route == speaker,
+        useLiquidGlass = useLiquidGlass,
+        useBlur = useBlur,
+        blurIntensity = blurIntensity,
+    ) {
+        if (external) picker.value = true
+        else onRouteSelected(if (audio.route == speaker) CallAudioState.ROUTE_EARPIECE else speaker)
     }
-
-    RillSelectionDialog(
-        onDismissRequest = onDismiss,
-        title = stringResource(R.string.audio_output_title),
-        items = options,
-        itemLabel = { it.first },
-        onItemSelected = {
-            view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            onRouteSelected(it.second)
-        },
-        isSelected = { it.second == audio.route },
-        icon = Icons.AutoMirrored.Rounded.VolumeUp,
-        itemIcon = { callAudioRouteIcon(it.second) },
-    )
+    if (picker.value && available && external) {
+        val view = LocalView.current
+        val options = routes.map { it to routeLabel(it, audio.bluetoothDeviceName) }
+        RillSelectionDialog(
+            onDismissRequest = { picker.value = false },
+            title = stringResource(R.string.audio_output_title),
+            items = options,
+            itemLabel = { it.second },
+            onItemSelected = {
+                picker.value = false
+                if (it.first != audio.route) {
+                    view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+                    onRouteSelected(it.first)
+                }
+            },
+            isSelected = { it.first == audio.route },
+            icon = Icons.AutoMirrored.Rounded.VolumeUp,
+            itemIcon = { callAudioRouteIcon(it.first) },
+        )
+    }
 }
 
 @Composable

@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.material.icons.automirrored.rounded.ArrowRight
 import androidx.compose.material.icons.automirrored.rounded.PhoneForwarded
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -990,6 +992,8 @@ fun CallScreenActionButton(
     useLiquidGlass: Boolean = false,
     useBlur: Boolean = false,
     blurIntensity: Float = 20f,
+    hasMenu: Boolean = false,
+    toggleState: Boolean? = null,
     onClick: () -> Unit,
 ) {
     val roundHighlight = roundButtonGlassHighlight()
@@ -1026,6 +1030,7 @@ fun CallScreenActionButton(
             modifier = Modifier
                 .size(CALL_SCREEN_ACTION_DIAMETER_DP.dp)
                 .testTag("callRoundActionSurface")
+                .semantics { toggleState?.let { toggleableState = androidx.compose.ui.state.ToggleableState(it) } }
                 .callPressFeedback(isPressed, enabled, containerColor.alpha)
                 .then(
                     when {
@@ -1067,6 +1072,14 @@ fun CallScreenActionButton(
                     tint = contentColor,
                     modifier = Modifier.size(callActionIconSize(icon)),
                 )
+                if (hasMenu) {
+                    Icon(
+                        Icons.Rounded.KeyboardArrowDown,
+                        contentDescription = stringResource(R.string.audio_output_title),
+                        tint = contentColor,
+                        modifier = Modifier.offset(x = audioChevronOffset(icon)).size(18.dp),
+                    )
+                }
             }
         }
         Text(

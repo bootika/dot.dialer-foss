@@ -8,7 +8,7 @@ import org.junit.Test
 class InCallActionsContractTest {
 
     @Test
-    fun `primary grid exposes one cycling audio action and disables unsupported controls`() {
+    fun `primary grid exposes one adaptive audio action and disables unsupported controls`() {
         val source = repoFile(
             "app/src/main/java/dev/goodwy/rphone/view/screen/CallScreen.kt",
         ).readText()
@@ -23,7 +23,7 @@ class InCallActionsContractTest {
         assertTrue(primaryGrid.contains("callViewModel.toggleMute()"))
         assertTrue(primaryGrid.contains("R.string.keypad"))
         assertTrue(primaryGrid.contains("R.string.add_note"))
-        assertTrue(primaryGrid.contains("audioRouteLabel"))
+        assertTrue(primaryGrid.contains("CallAudioAction("))
         assertTrue(primaryGrid.contains("R.string.add_call"))
         assertTrue(primaryGrid.contains("R.string.resume"))
         assertFalse(primaryGrid.contains("R.string.merge_calls"))
@@ -31,7 +31,7 @@ class InCallActionsContractTest {
         assertTrue(primaryGrid.contains("performAddCallOrResume"))
         assertTrue(primaryGrid.contains("callState == Call.STATE_HOLDING && otherCall == null"))
         assertTrue(primaryGrid.contains("isResumeAction = callState == Call.STATE_HOLDING"))
-        assertTrue(primaryGrid.contains("callViewModel.cycleAudioRoute()"))
+        assertTrue(primaryGrid.contains("onRouteSelected = callViewModel::setAudioRoute"))
         assertTrue(primaryGrid.contains("enabled = controls.audioRoute"))
         assertTrue(primaryGrid.contains("enabled = controls.mute"))
         assertTrue(primaryGrid.contains("enabled = controls.keypad"))
@@ -39,10 +39,10 @@ class InCallActionsContractTest {
         assertTrue(primaryGrid.contains("R.string.more"))
         assertTrue(
             "The balanced in-call grid must expose exactly six actions",
-            Regex("CallScreenActionButton\\(").findAll(primaryGrid).count() == 6,
+            Regex("(?:CallScreenActionButton|CallAudioAction)\\(").findAll(primaryGrid).count() == 6,
         )
         assertFalse(primaryGrid.contains("showAudioPicker"))
-        assertFalse(primaryGrid.contains("callViewModel.setAudioRoute"))
+        assertFalse(primaryGrid.contains("cycleAudioRoute()"))
         assertFalse(primaryGrid.contains("R.string.view_contact"))
     }
 

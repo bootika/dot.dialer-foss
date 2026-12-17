@@ -11,7 +11,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.LooperMode
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34], manifest = Config.NONE)
+@Config(sdk = [34], application = android.app.Application::class, manifest = Config.NONE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class ManualDtmfSenderTest {
     private var active = true

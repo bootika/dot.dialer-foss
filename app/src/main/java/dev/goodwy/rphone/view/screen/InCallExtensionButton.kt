@@ -22,7 +22,7 @@ import io.github.bootika.dotdialer.core.license.PlanFeature
 import org.koin.compose.koinInject
 
 @Composable
-internal fun InCallExtensionButton(call: Call, callState: Int, onDigit: (Char) -> Unit, onBusyChanged: (Boolean) -> Unit = {}) {
+internal fun InCallExtensionButton(call: Call, callState: Int, onDigit: (Char) -> Unit, manual: ManualDtmfSender, onBusyChanged: (Boolean) -> Unit = {}) {
     val context = LocalContext.current
     val prefs = koinInject<PreferenceManager>()
     val revision by prefs.settingsChanged.collectAsStateWithLifecycle()
@@ -48,8 +48,8 @@ internal fun InCallExtensionButton(call: Call, callState: Int, onDigit: (Char) -
     }
     val live = callState == Call.STATE_ACTIVE && !call.isTelecomConference() && call.parent == null && session?.call === call
     FilledTonalButton(onClick = {
-        if (prefs.requireFeature(PlanFeature.CALL_PRODUCTIVITY) && sender.send(call, extension.digits, onDigit)) onBusyChanged(true)
-    }, enabled = !busy && (live || !allowed), modifier = Modifier.fillMaxWidth().alpha(if (allowed) 1f else .45f)) {
+        if (!manual.busy && prefs.requireFeature(PlanFeature.CALL_PRODUCTIVITY) && sender.send(call, extension.digits, onDigit)) onBusyChanged(true)
+    }, enabled = !manual.busy && !busy && (live || !allowed), modifier = Modifier.fillMaxWidth().alpha(if (allowed) 1f else .45f)) {
         Text(stringResource(R.string.send_phone_extension, extension.digits) + extension.label.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
             style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f).padding(end = 10.dp))
         Box(Modifier.size(30.dp).background(MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {

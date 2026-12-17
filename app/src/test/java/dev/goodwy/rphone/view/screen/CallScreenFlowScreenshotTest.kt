@@ -796,6 +796,7 @@ class CallScreenFlowScreenshotTest {
             }
             for (digit in "12*#") rule.onNodeWithTag("inCallKey-$digit").performClick()
             rule.onNodeWithText("12*#").assertExists()
+            org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idleFor(1100, java.util.concurrent.TimeUnit.MILLISECONDS)
             org.junit.Assert.assertEquals(listOf("play:1", "stop", "play:2", "stop", "play:*", "stop", "play:#", "stop"), tones)
             // Canvas snapshots cannot draw RuntimeShaders. Check the Glass branch above,
             // then capture identical geometry in the normal fallback, not a fake GPU image.

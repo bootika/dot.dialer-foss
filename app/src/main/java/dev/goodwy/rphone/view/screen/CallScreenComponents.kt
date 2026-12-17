@@ -12,8 +12,7 @@ import dev.goodwy.rphone.view.components.rememberEnabledCallAction
 
 import dev.goodwy.rphone.controller.util.currentTelecomState
 import android.telecom.Call
-import android.media.AudioManager
-import android.media.ToneGenerator
+import dev.goodwy.rphone.controller.util.playDialpadTone
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -2900,14 +2899,23 @@ fun InCallKeypad(
     val prefs = koinInject<PreferenceManager>()
     val settingsState by prefs.settingsChanged.collectAsStateWithLifecycle()
     var extensionBusy by remember(call) { mutableStateOf(false) }
-    val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_DTMF, 80) }
+    val manual = remember(call) {
+        ManualDtmfSender({ call.currentTelecomState() == Call.STATE_ACTIVE }, call::playDtmfTone, call::stopDtmfTone)
+    }
     val dialpadStyle by remember(settingsState) {
         mutableIntStateOf(prefs.getInt(PreferenceManager.KEY_DIALPAD_STYLE, 3))
     }
 
-    DisposableEffect(Unit) {
+    DisposableEffect(call, callState) {
+        val callback = object : Call.Callback() {
+            override fun onStateChanged(call: Call, state: Int) {
+                if (state != Call.STATE_ACTIVE) manual.cancel()
+            }
+        }
+        call.registerCallback(callback)
         onDispose {
-            toneGenerator.release()
+            call.unregisterCallback(callback)
+            manual.cancel()
         }
     }
 
@@ -2958,29 +2966,10 @@ fun InCallKeypad(
                             style = dialpadStyle,
                             keyHeightDp = keyHeight,
                             onClick = {
-                                if (extensionBusy) return@KeypadButton
-                                if (prefs.getBoolean(PreferenceManager.KEY_DTMF_TONE, true)) {
-                                    val toneType = when (key) {
-                                        '1' -> ToneGenerator.TONE_DTMF_1
-                                        '2' -> ToneGenerator.TONE_DTMF_2
-                                        '3' -> ToneGenerator.TONE_DTMF_3
-                                        '4' -> ToneGenerator.TONE_DTMF_4
-                                        '5' -> ToneGenerator.TONE_DTMF_5
-                                        '6' -> ToneGenerator.TONE_DTMF_6
-                                        '7' -> ToneGenerator.TONE_DTMF_7
-                                        '8' -> ToneGenerator.TONE_DTMF_8
-                                        '9' -> ToneGenerator.TONE_DTMF_9
-                                        '0' -> ToneGenerator.TONE_DTMF_0
-                                        '*' -> ToneGenerator.TONE_DTMF_S
-                                        '#' -> ToneGenerator.TONE_DTMF_P
-                                        else -> -1
-                                    }
-                                    if (toneType != -1) {
-                                        toneGenerator.startTone(toneType, 120)
-                                    }
+                                if (extensionBusy || callState != Call.STATE_ACTIVE || !manual.send(key)) return@KeypadButton
+                                if (prefs.getBoolean(PreferenceManager.KEY_DTMF_TONE, false)) {
+                                    playDialpadTone(key.toString())
                                 }
-                                call.playDtmfTone(key)
-                                call.stopDtmfTone()
                                 onDigitClick(key)
                             }
                         )
@@ -2988,7 +2977,7 @@ fun InCallKeypad(
                 }
             }
         }
-        InCallExtensionButton(call, callState, onDigitClick) { extensionBusy = it }
+        InCallExtensionButton(call, callState, onDigitClick, manual) { extensionBusy = it }
     }
 }
 

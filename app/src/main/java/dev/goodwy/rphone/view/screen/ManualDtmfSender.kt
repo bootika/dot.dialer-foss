@@ -36,7 +36,8 @@ internal class ManualDtmfSender(
                 stopTone()
                 handler.postDelayed(::next, 100L)
             }, 150L)
-        } catch (_: RuntimeException) {
+        } catch (failure: RuntimeException) {
+            android.util.Log.w("ManualDtmf", "Start failed: " + failure.javaClass.simpleName)
             cancel()
         }
     }
@@ -44,7 +45,12 @@ internal class ManualDtmfSender(
     private fun stopTone() {
         if (!playing) return
         playing = false
-        runCatching { stop() }
+        try {
+            stop()
+        } catch (failure: RuntimeException) {
+            android.util.Log.w("ManualDtmf", "Stop failed: " + failure.javaClass.simpleName)
+            pending.clear()
+        }
     }
 
     fun cancel() {

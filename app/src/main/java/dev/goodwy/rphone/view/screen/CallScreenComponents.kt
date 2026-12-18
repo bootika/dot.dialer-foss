@@ -995,7 +995,7 @@ private fun CallActionMark(indicator: CallActionIndicator, color: Color, icon: I
                 else drawCircle(color, 2.dp.toPx(), position, alpha = 0.7f, style = outline)
             }
         }
-        CallActionIndicator.Menu -> Canvas(Modifier.offset(x = callIndicatorOffset(icon)).size(10.dp, 8.dp)) {
+        CallActionIndicator.Menu -> Canvas(Modifier.offset(x = callIndicatorOffset(icon)).size(8.dp, 6.dp)) {
             val width = 1.5.dp.toPx()
             val inset = width / 2f
             val rise = (size.width - width) / 4f
@@ -1109,7 +1109,7 @@ fun CallScreenActionButton(
                         .offset(y = if (indicator is CallActionIndicator.Cycle) (-3).dp else 0.dp),
                 )
                 if (indicator != null && enabled) {
-                    CallActionMark(indicator, contentColor, icon)
+                    CallActionMark(indicator, contentColor.copy(alpha = contentColor.alpha * 0.8f), icon)
                 }
             }
         }

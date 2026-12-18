@@ -92,9 +92,12 @@ class CallAudioActionTest {
         assertEquals(ROUTE_SPEAKER, requests.last())
     }
 
-    @Test fun renderRouteStates() {
+    @Test fun renderRouteStates() = renderIndicators(false)
+    @Test fun renderDarkRouteStates() = renderIndicators(true)
+
+    private fun renderIndicators(dark: Boolean) {
         rule.setContent {
-            DotDialerTheme(systemDark = false) {
+            DotDialerTheme(systemDark = dark) {
                 Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background)) {
                   for (mask in listOf(pair or ROUTE_BLUETOOTH, pair or ROUTE_BLUETOOTH or ROUTE_WIRED_HEADSET,
                       ROUTE_WIRED_HEADSET or ROUTE_SPEAKER, pair)) {
@@ -130,7 +133,7 @@ class CallAudioActionTest {
                 val cy = center.y.toInt()
                 fun ink(x: Int) = (-12..12).any { dy ->
                     val red = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + dy))
-                    if (i == 9 || i >= 11) red < 110 else red > 150
+                    if ((i == 9 || i >= 11) != dark) red < 120 else red > 135
                 }
                 if (i < 11) {
                     val count = when (i) {
@@ -141,13 +144,13 @@ class CallAudioActionTest {
                     }
                     val active = when (count) { 3 -> i; 4 -> i - 3; else -> i - 7 }
                     fun bright(x: Int) = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + 19)) > 150
-                    assertEquals("button $i background", i == 9, bright(20))
+                    assertEquals("button $i background", (i == 9) != dark, bright(20))
                     if (count == 0) {
                         assertEquals(false, (-15..15).any { bright(it) != bright(20) })
                     }
                     repeat(count) { dot ->
                         val x = 8 * dot - (count - 1) * 4
-                        assertEquals("button $i dot $dot", dot == active, bright(x))
+                        assertEquals("button $i dot $dot", (dot == active) != dark, bright(x))
                     }
                     continue
                 }
@@ -158,11 +161,12 @@ class CallAudioActionTest {
                 val split = 15
                 val glyphEnd = (0..split).last { ink(it) } + 1
                 val arrow = (split+1..28).filter { ink(it) }
+                org.junit.Assert.assertTrue("Compact menu mark", arrow.size in 5..8)
                 val inner = arrow.first() - glyphEnd
                 val outer = 34 - arrow.last() - 1
                 assertEquals("route $i: inner and outer margins", inner.toDouble(), outer.toDouble(), 1.0)
             }
-            File("build/audio-buttons.png").outputStream().use {
+            File(if (dark) "build/audio-buttons-dark.png" else "build/audio-buttons.png").outputStream().use {
                 Bitmap.createBitmap(bitmap, 0, 0, view.width, 475).compress(Bitmap.CompressFormat.PNG, 100, it)
             }
         }

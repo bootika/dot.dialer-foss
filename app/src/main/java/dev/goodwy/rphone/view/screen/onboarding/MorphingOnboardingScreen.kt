@@ -58,7 +58,7 @@ fun MorphingOnboardingScreen(onPlanSettings: (io.github.bootika.dotdialer.core.l
     EssentialOnboardingPage(
         initialActivationChoice = activationChoice,
         saveActivationChoice = { enabled ->
-            withContext(Dispatchers.IO) { statistics.setActivationConsent(enabled) }
+            withContext(Dispatchers.IO) { statistics.setActivationConsent(enabled, welcome = true) }
         },
         onNext = { setupStage = 1 },
     )

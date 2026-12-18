@@ -46,6 +46,8 @@ import dev.goodwy.rphone.view.components.DotDialerHandsetIcon
 import dev.goodwy.rphone.view.screen.onboarding.OnboardingPhoneArt
 import dev.goodwy.rphone.view.screen.onboarding.OnboardingWordmark
 import dev.goodwy.rphone.view.screen.onboarding.onboardingPrimaryButtonColors
+import io.github.bootika.dotdialer.observability.PhoneRole
+import io.github.bootika.dotdialer.observability.ProductStatistics
 import org.koin.compose.koinInject
 
 @Destination<RootGraph>()
@@ -53,6 +55,7 @@ import org.koin.compose.koinInject
 fun DefaultDialerScreen(navController: NavController, navigator: DestinationsNavigator) {
     val context = LocalContext.current
     val prefs = koinInject<PreferenceManager>()
+    val stats = ProductStatistics.get(context, prefs)
     val owner = LocalLifecycleOwner.current
     var revision by remember { mutableIntStateOf(0) }
     var started by rememberSaveable { mutableStateOf(false) }
@@ -76,6 +79,7 @@ fun DefaultDialerScreen(navController: NavController, navigator: DestinationsNav
         SetupPermissions.granted(context, android.Manifest.permission.POST_NOTIFICATIONS) && !fullScreenAllowed()
     fun complete() {
         if (completed || !isAlreadyDefaultDialer(context) || !SetupPermissions.coreGranted(context)) return
+        stats.observe(PhoneRole.READY)
         completed = true
         prefs.setBoolean(PreferenceManager.KEY_PERMISSION_SETUP_REVIEWED, true)
         val route = if (prefs.getInt(PreferenceManager.KEY_DEFAULT_BOTTOM_NAV, 0) == 0) RecentScreenDestination else ContactScreenDestination
@@ -85,12 +89,14 @@ fun DefaultDialerScreen(navController: NavController, navigator: DestinationsNav
         val permission = requested
         requested = null
         denied = permission?.takeUnless { SetupPermissions.granted(context, it) }
+        denied?.let { PhoneRole.denied(it) }?.let(stats::observe)
         revision++
     }
     val roleLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         rolePending = false
         started = isAlreadyDefaultDialer(context)
         roleDenied = !started
+        stats.observe(if (started) PhoneRole.ACCEPT else PhoneRole.DECLINE)
         revision++
     }
     val settingsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
@@ -101,10 +107,12 @@ fun DefaultDialerScreen(navController: NavController, navigator: DestinationsNav
     }
     val fullScreenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         fullScreenPending = false
+        if (!fullScreenAllowed()) stats.observe(PhoneRole.FULL_SCREEN)
         revision++
     }
     fun requestRole() {
         if (rolePending) return
+        stats.observe(PhoneRole.REQUEST)
         rolePending = true
         roleLauncher.launch(getDefaultDialerIntent(context))
     }

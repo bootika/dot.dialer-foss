@@ -29,7 +29,7 @@ internal data class RoleDay(val flags: Int, val held: Boolean, val at: Long, val
             val transition = when {
                 !change -> 0
                 !held -> PhoneRole.LOST.bit
-                last != null && last.first > 0 -> PhoneRole.RESTORED.bit
+                last.first > 0 -> PhoneRole.RESTORED.bit
                 else -> 0
             }
             return RoleDay((today?.flags ?: 0) or event.bit or transition, held, now, first,

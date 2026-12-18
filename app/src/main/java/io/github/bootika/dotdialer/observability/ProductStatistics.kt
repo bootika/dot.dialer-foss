@@ -174,7 +174,7 @@ class ProductStatistics private constructor(context: Context, private val prefs:
         for ((key, raw) in state.all.filterKeys { it.startsWith(ROLE_DAY) }.toSortedMap().entries.reversed()) {
             val role = (raw as? String)?.let { decodeRole(it) }
             if (role != null && role.at / 1000 in (now - 30 * 86400L)..(now + 120) &&
-                !sendActivity(0, JSONObject(raw as String))) return allowed()
+                !sendActivity(0, JSONObject(raw))) return allowed()
             removeIfSent(key, raw)
         }
         synchronized(this) {

@@ -24,8 +24,12 @@ import kotlinx.coroutines.launch
 /** Serialized, persistent count; posting a system notification is asynchronous on real devices. */
 internal class MissedCallNotifications(
     private val context: Context,
+    private val lookup: (Context, String, android.telecom.PhoneAccountHandle?) -> MissedContact? = ::lookupMissedContact,
     private val callLogSnapshot: () -> MissedCallLogSnapshot? = { readMissedCallLog(context) },
 ) {
+    @Volatile private var contactJob: kotlinx.coroutines.Job? = null
+    suspend fun awaitContact() { contactJob?.join() }
+
     private val manager = context.getSystemService(NotificationManager::class.java)
 
     companion object {
@@ -108,9 +112,10 @@ internal class MissedCallNotifications(
             }.build()
             val identity = CallNotificationIdentity(name, if (total == 1) number else "", avatar, person)
             val names = if (total == 1) listOf(name) else listOf(name) + saved?.names.orEmpty().takeLast(newer.size)
-            val event = saved?.event?.takeIf { saved.count == total } ?: UUID.randomUUID().toString()
+            val event = UUID.randomUUID().toString()
             manager.notify(TAG, ID, build(identity, total, names, event))
             MissedCallBadgeState.write(context, MissedCallBadgeState(total, names, event, newer, through))
+            if (total == 1 && number.isNotBlank()) refreshContact(number, event, generation, null, null)
             true
         } catch (error: RuntimeException) {
             Log.w("CallNotification", "Unable to recover missed-call notification", error)
@@ -190,13 +195,53 @@ internal class MissedCallNotifications(
                 // Only replace legacy per-number notifications after the new one was posted.
                 previous.filterNot { it.tag == TAG && it.id == ID }.forEach { manager.cancel(it.tag, it.id) }
                 publishedCalls[call] = true
+                if (count == 1 && allowedNumber.isNotBlank() &&
+                    (name.isBlank() || sameMissedNumber(name, allowedNumber, null) || photo == null)
+                ) {
+                    refreshContact(allowedNumber, event, startedAt, call.details?.accountHandle, photo,
+                        name.takeUnless { it.isBlank() || sameMissedNumber(it, allowedNumber, null) })
+                }
             } catch (error: RuntimeException) {
                 Log.w("CallNotification", "Unable to publish missed-call notification", error)
             }
         }
     }
 
-    private fun build(identity: CallNotificationIdentity, count: Int, names: List<String>, event: String): Notification {
+    private fun refreshContact(
+        number: String, event: String, token: Long, account: android.telecom.PhoneAccountHandle?,
+        photo: Bitmap?, cachedName: String? = null,
+    ) {
+        contactJob = dismissals.launch {
+            try {
+                if (!canReadMissedContact(context)) return@launch
+                val match = lookup(context, number, account) ?: return@launch
+                if (cachedName != null && (match.name != cachedName || match.photo == null)) return@launch
+                val identity = match.identity(number, photo)
+                // A just-posted notification may not yet be visible in activeNotifications.
+                for (attempt in 0..4) {
+                    if (attempt > 0) kotlinx.coroutines.delay(60)
+                    if (token != generation || !canReadMissedContact(context)) return@launch
+                    val visible = manager.activeNotifications.firstOrNull {
+                        it.tag == TAG && it.id == ID && it.notification.extras.getString(EXTRA_EVENT) == event
+                    } ?: continue
+                    synchronized(lock) {
+                        val state = MissedCallBadgeState.read(context) ?: return@launch
+                        if (token != generation || state.event != event || state.count != 1) return@launch
+                        val names = listOf(identity.name)
+                        val updated = build(identity, 1, names, event, visible.notification.`when`)
+                        manager.notify(TAG, ID, updated)
+                        MissedCallBadgeState.write(context, state.copy(names = names))
+                    }
+                    return@launch
+                }
+            } catch (error: RuntimeException) {
+                if (error is kotlinx.coroutines.CancellationException) throw error
+                Log.w("CallNotification", "Missed contact unavailable: " + error.javaClass.simpleName)
+            }
+        }
+    }
+
+    private fun build(identity: CallNotificationIdentity, count: Int, names: List<String>, event: String, updateTime: Long? = null): Notification {
         val recents = Intent(context, MainActivity::class.java).apply {
             action = "dev.goodwy.rphone.ACTION_VIEW_RECENTS"
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -219,12 +264,13 @@ internal class MissedCallNotifications(
                 putStringArrayList(EXTRA_NAMES, ArrayList(names))
                 putString(EXTRA_EVENT, event)
             })
+        if (updateTime != null) builder.setWhen(updateTime).setOnlyAlertOnce(true).setSilent(true)
         if (count == 1) {
             val localUser = Person.Builder().setName(context.getString(R.string.notification_local_user)).build()
             builder.setLargeIcon(identity.avatar)
                 .addPerson(identity.person)
                 .setStyle(NotificationCompat.MessagingStyle(localUser)
-                    .addMessage(context.getString(R.string.notif_missed_call_title), System.currentTimeMillis(), identity.person)
+                    .addMessage(context.getString(R.string.notif_missed_call_title), updateTime ?: System.currentTimeMillis(), identity.person)
                     .setGroupConversation(false))
             identity.publishConversation(context)?.let { id ->
                 builder.setShortcutId(id).setLocusId(LocusIdCompat(id))

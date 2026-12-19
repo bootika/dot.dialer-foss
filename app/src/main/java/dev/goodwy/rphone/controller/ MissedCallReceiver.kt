@@ -22,7 +22,10 @@ class MissedCallReceiver : BroadcastReceiver() {
                 val ordered = isOrderedBroadcast
                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                     try {
-                        if (notifications.recover(count, number, receivedAt, generation) && ordered) pending.abortBroadcast()
+                        if (notifications.recover(count, number, receivedAt, generation)) {
+                            if (ordered) pending.abortBroadcast()
+                            kotlinx.coroutines.withTimeoutOrNull(1_500) { notifications.awaitContact() }
+                        }
                     } finally { pending.finish() }
                 }
             }

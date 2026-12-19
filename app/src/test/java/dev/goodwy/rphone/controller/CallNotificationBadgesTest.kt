@@ -372,6 +372,72 @@ class CallNotificationBadgesTest {
         assertTrue(manager.activeNotifications.isEmpty())
     }
 
+    private fun sender(): String? = NotificationCompat.MessagingStyle
+        .extractMessagingStyleFromNotification(active())?.messages?.single()?.person?.name?.toString()
+
+    @Test fun resolvesColdAndRecoveredMissedCallsSilently() = runBlocking {
+        org.robolectric.Shadows.shadowOf(context as Application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
+        val name = "Test Alexandru Butica"
+        val m = MissedCallNotifications(context, lookup = { _, _, _ ->
+            MissedContact(name, createBitmap(20, 20).apply { eraseColor(Color.RED) })
+        }) { null }
+        for (recovered in listOf(false, true)) {
+            m.clear()
+            if (recovered) assertTrue(m.recover(1, "0700000001"))
+            else m.show(call(), "0700000001", null) { null }
+            m.awaitContact()
+            assertEquals(name, sender())
+            assertEquals(1, active().number)
+            assertEquals(2, active().actions.size)
+            assertNotNull(active().getLargeIcon())
+            assertTrue(active().flags and Notification.FLAG_ONLY_ALERT_ONCE != 0)
+            assertEquals(listOf(name), MissedCallBadgeState.read(context)?.names)
+        }
+    }
+
+    @Test fun slowResolutionCannotRestoreDismissedOrReplaceNewerMissedCall() = runBlocking {
+        org.robolectric.Shadows.shadowOf(context as Application).grantPermissions(android.Manifest.permission.READ_CONTACTS)
+        for (replace in listOf(false, true)) {
+            val started = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val m = MissedCallNotifications(context, lookup = { _, _, _ ->
+                started.complete(Unit)
+                release.await(5, java.util.concurrent.TimeUnit.SECONDS)
+                MissedContact("Late", null)
+            }) { null }
+            m.clear()
+            assertTrue(m.recover(1, "0700000001"))
+            kotlinx.coroutines.withTimeout(5_000) { started.await() }
+            m.clear()
+            if (replace) missed.show(call("0700000002"), "New", null) { null }
+            release.countDown()
+            m.awaitContact()
+            if (replace) assertEquals("New", sender()) else assertTrue(manager.activeNotifications.isEmpty())
+        }
+    }
+
+    @Test fun missingOrWithdrawnPermissionLeavesTheNumber() = runBlocking {
+        val app = org.robolectric.Shadows.shadowOf(context as Application)
+        val permission = android.Manifest.permission.READ_CONTACTS
+        var attempts = 0
+        val m = MissedCallNotifications(context, lookup = { _, _, _ ->
+            attempts++
+            app.denyPermissions(permission)
+            MissedContact("Hidden", null)
+        }) { null }
+        app.denyPermissions(permission)
+        assertTrue(m.recover(1, "0700000001"))
+        m.awaitContact()
+        assertEquals(0, attempts)
+        assertEquals("0700000001", sender())
+        m.clear()
+        app.grantPermissions(permission)
+        assertTrue(m.recover(1, "0700000001"))
+        m.awaitContact()
+        assertEquals(1, attempts)
+        assertEquals("0700000001", sender())
+    }
+
     private fun active(): Notification = manager.activeNotifications.single { it.tag == MissedCallNotifications.TAG }.notification
 
     private fun call(number: String = "0700000001", presentation: Int = TelecomManager.PRESENTATION_ALLOWED, state: Int = Call.STATE_DISCONNECTED): Call {

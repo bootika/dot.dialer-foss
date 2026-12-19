@@ -11,7 +11,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import android.telecom.Call
 import android.telecom.TelecomManager
-import android.util.Log
 import androidx.core.app.Person
 import androidx.core.content.LocusIdCompat
 import androidx.core.content.pm.ShortcutInfoCompat
@@ -37,28 +36,30 @@ internal data class CallNotificationIdentity(
     val person: Person,
 ) {
     fun publishConversation(context: Context): String? {
-        if (number.isBlank()) return null
-        val id = person.key ?: return null
+        return shortcuts.enqueue(context.applicationContext, this)
+    }
+
+    private companion object {
+        val shortcuts = ConversationShortcuts { app, caller -> caller.pushShortcut(app) }
+    }
+
+    private fun pushShortcut(context: Context): Boolean {
+        val id = person.key ?: return false
         // Opening a conversation must never place a call without another deliberate tap.
         val intent = Intent(Intent.ACTION_VIEW, "tel:${android.net.Uri.encode(number)}".toUri()).apply {
             setClass(context, MainActivity::class.java)
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
-        return try {
-            val shortcut = ShortcutInfoCompat.Builder(context, id)
-                .setShortLabel(name.take(40))
-                .setLongLabel(name)
-                .setIcon(IconCompat.createWithAdaptiveBitmap(avatar))
-                .setPerson(person)
-                .setLongLived(true)
-                .setLocusId(LocusIdCompat(id))
-                .setIntent(intent)
-                .build()
-            if (ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)) id else null
-        } catch (error: RuntimeException) {
-            Log.w("CallNotification", "Unable to publish call conversation shortcut", error)
-            null
-        }
+        val shortcut = ShortcutInfoCompat.Builder(context, id)
+            .setShortLabel(name.take(40))
+            .setLongLabel(name)
+            .setIcon(IconCompat.createWithAdaptiveBitmap(avatar))
+            .setPerson(person)
+            .setLongLived(true)
+            .setLocusId(LocusIdCompat(id))
+            .setIntent(intent)
+            .build()
+        return ShortcutManagerCompat.pushDynamicShortcut(context, shortcut)
     }
 }
 

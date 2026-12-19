@@ -57,7 +57,11 @@ class CallNotificationBadgesTest {
         assertNotNull(style.messages.single().person?.icon)
         assertNotEquals(style.user.name, style.messages.single().person?.name)
         val id = requireNotNull(notification.shortcutId)
-        val shortcut = context.getSystemService(ShortcutManager::class.java).dynamicShortcuts.single { it.id == id }
+        val shortcuts = context.getSystemService(ShortcutManager::class.java)
+        kotlinx.coroutines.withTimeout(5_000) {
+            while (shortcuts.dynamicShortcuts.none { it.id == id }) kotlinx.coroutines.delay(10)
+        }
+        val shortcut = shortcuts.dynamicShortcuts.single { it.id == id }
         // Android strips icons from shortcut Persons; the shortcut itself owns the avatar.
         assertEquals("Test Alexandru Butica", ReflectionHelpers.getField<Array<android.app.Person>>(shortcut, "mPersons").single().name)
         assertNotNull(ReflectionHelpers.getField<android.graphics.drawable.Icon>(shortcut, "mIcon"))

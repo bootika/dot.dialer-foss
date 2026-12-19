@@ -12,6 +12,7 @@ import android.telephony.PhoneNumberUtils
 import androidx.core.app.Person
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.IconCompat
+import androidx.core.net.toUri
 import dev.goodwy.rphone.controller.util.normalizedContactNumber
 import dev.goodwy.rphone.controller.util.resolveContactLookupRegion
 
@@ -65,7 +66,7 @@ internal fun lookupMissedContact(context: Context, number: String, account: Phon
     if (name.isBlank()) return null
     val photo = thumbnail?.takeIf { it.startsWith("content://com.android.contacts/") }?.let {
         try {
-            resolver.openInputStream(Uri.parse(it))?.use { input -> BitmapFactory.decodeStream(input) }
+            resolver.openInputStream(it.toUri())?.use { input -> BitmapFactory.decodeStream(input) }
         } catch (error: java.io.IOException) { null }
         catch (error: RuntimeException) { null }
     }

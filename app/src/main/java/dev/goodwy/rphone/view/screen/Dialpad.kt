@@ -1994,7 +1994,7 @@ internal fun DialPadKey(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val prefs = koinInject<PreferenceManager>()
-    val haptic = LocalHapticFeedback.current
+    val context = LocalContext.current
     val cornerRadius by animateDpAsState(
         if (isPressed) 16.dp else 42.dp,
         spring(stiffness = Spring.StiffnessMediumLow),
@@ -2028,23 +2028,16 @@ internal fun DialPadKey(
                 modifier = Modifier
                     .fillMaxSize()
                     .combinedClickable(
+                        hapticFeedbackEnabled = false,
                         onClick = {
-                            if (prefs.getBoolean(
-                                    PreferenceManager.KEY_APP_HAPTICS,
-                                    true
-                                )
-                            ) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            performKeypadHaptic(context, prefs)
                             if (prefs.getBoolean(PreferenceManager.KEY_DTMF_TONE, false)) {
                                 playDialpadTone(number)
                             }
                             onClick(number)
                         },
                         onLongClick = {
-                            if (prefs.getBoolean(
-                                    PreferenceManager.KEY_APP_HAPTICS,
-                                    true
-                                )
-                            ) haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            performKeypadHaptic(context, prefs)
                             if (prefs.getBoolean(PreferenceManager.KEY_DTMF_TONE, false)) {
                                 playDialpadTone(number)
                             }

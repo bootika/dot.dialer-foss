@@ -125,7 +125,8 @@ fun KeypadButton(
     val interactionSource = remember { MutableInteractionSource() }
     val feedback = rememberCallTapFeedback(interactionSource)
     val isPressed = feedback.pressed
-    val haptic = rememberCallTapHaptic()
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val prefs = koinInject<PreferenceManager>()
 
     val cornerRadius by animateDpAsState(
         targetValue = when (style) {
@@ -143,7 +144,7 @@ fun KeypadButton(
     }, isPressed)
 
     Surface(
-        onClick = rememberEnabledCallAction(true) { feedback.acknowledge(); haptic(); onClick() },
+        onClick = rememberEnabledCallAction(true) { feedback.acknowledge(); performKeypadHaptic(context, prefs); onClick() },
         modifier = modifier.height(keyHeightDp.dp).callPressFeedback(isPressed, fillAlpha = containerColor.alpha),
         shape = if (style == 1) CircleShape else RoundedCornerShape(cornerRadius),
         color = containerColor,

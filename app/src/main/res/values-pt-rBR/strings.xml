@@ -768,7 +768,7 @@
     <string name="confirmation_duration">Duração</string>
     <string name="confirmation_try">O que você pode testar</string>
     <string name="confirmation_included">O que está incluído</string>
-    <string name="confirmation_complete_features">Otimizador de contatos, atualização automática de fotos e mais opções de personalização.</string>
+    <string name="confirmation_complete_features">Tudo do Power Up, mais atualização automática de contatos, transcrição automática com dot.dictate e personalização avançada.</string>
     <string name="confirmation_after_trial">Após o teste</string>
     <string name="confirmation_subscription">Assinatura</string>
     <string name="confirmation_manage_subscription">Gerencie sua assinatura no Google Play.</string>
@@ -776,7 +776,7 @@
     <string name="confirmation_after_plan">Você voltará ao %1$s se ele ainda estiver ativo.</string>
     <string name="confirmation_done">Pronto</string>
     <string name="confirmation_trial_intro_compact">Teste o %1$s por 30 dias.</string>
-    <string name="confirmation_plus_features_compact">Otimize seus contatos.</string>
-    <string name="confirmation_complete_features_compact">Otimize contatos, atualize fotos e personalize.</string>
+    <string name="confirmation_plus_features_compact">Contatos, recursos de chamada e prioridades Bluetooth.</string>
+    <string name="confirmation_complete_features_compact">Power Up, automação e personalização.</string>
     <string name="confirmation_after_free_compact">Ligações, contatos, busca e favoritos ficam no Free.</string>
 </resources>

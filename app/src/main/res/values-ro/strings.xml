@@ -815,7 +815,7 @@
     <string name="confirmation_duration">Durată</string>
     <string name="confirmation_try">Ce poți încerca</string>
     <string name="confirmation_included">Ce este inclus</string>
-    <string name="confirmation_complete_features">Optimizarea contactelor, actualizări automate și personalizare avansată.</string>
+    <string name="confirmation_complete_features">Tot ce include Power Up, plus actualizarea automată a contactelor, transcriere automată cu dot.dictate și personalizare avansată.</string>
     <string name="confirmation_after_trial">După trial</string>
     <string name="confirmation_subscription">Abonament</string>
     <string name="confirmation_manage_subscription">Gestionezi abonamentul din Google Play.</string>
@@ -823,7 +823,7 @@
     <string name="confirmation_after_plan">Revii la planul %1$s dacă este încă activ.</string>
     <string name="confirmation_done">Am înțeles</string>
     <string name="confirmation_trial_intro_compact">Încearcă %1$s timp de 30 de zile.</string>
-    <string name="confirmation_plus_features_compact">Optimizează contactele.</string>
-    <string name="confirmation_complete_features_compact">Optimizare contacte, actualizări și personalizare.</string>
+    <string name="confirmation_plus_features_compact">Contacte, opțiuni de apel și priorități Bluetooth.</string>
+    <string name="confirmation_complete_features_compact">Power Up, automatizări și personalizare.</string>
     <string name="confirmation_after_free_compact">Apeluri, contacte, căutare și favorite în Free.</string>
 </resources>

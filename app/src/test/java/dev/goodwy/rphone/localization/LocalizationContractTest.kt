@@ -118,7 +118,7 @@ class LocalizationContractTest {
         val base = resourcesInDirectory(repoFile("app/src/gplay/res/values"))
         assertEquals(
             setOf(key, "app_update_title", "app_update_required", "app_update_now", "app_update_later",
-                "app_update_optional", "app_update_news"),
+                "app_update_optional", "app_update_news", "app_update_new_version"),
             base.keys,
         )
         assertEquals(listOf("Your plan is active."), base.getValue(key).values)

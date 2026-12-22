@@ -15,6 +15,7 @@ interface ICallRepository {
     val currentCallSession: StateFlow<CallSession?>
     val allCalls: StateFlow<List<Call>>
     val audioState: StateFlow<CallAudioState?>
+    val automaticSpeaker: StateFlow<Boolean>
     val isActivityVisible: StateFlow<Boolean>
 
     fun updateCurrentCallSession(session: CallSession?)

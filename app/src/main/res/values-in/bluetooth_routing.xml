@@ -1,7 +1,7 @@
 <resources>
-    <string name="bt_title">Audio panggilan Bluetooth</string>
-    <string name="bt_hint">Pilih keluaran audio untuk setiap perangkat.</string>
-    <string name="bt_order">Seret untuk mengatur prioritas. Perangkat terhubung pertama dengan preferensi akan diprioritaskan. Pilihan manual berlaku hingga panggilan berakhir.</string>
+    <string name="bt_title">Audio panggilan per perangkat Bluetooth</string>
+    <string name="bt_hint">Pilih tempat untuk mendengar suara panggilan saat mobil atau headset terhubung.</string>
+    <string name="bt_order">Seret perangkat untuk mengubah urutan. Perangkat terhubung paling atas dengan pengaturan khusus akan diprioritaskan.</string>
     <string name="bt_empty">Hubungkan perangkat audio Bluetooth.</string>
     <string name="bt_permission">Izinkan perangkat di sekitar</string>
     <string name="bt_auto">Otomatis (Android)</string>

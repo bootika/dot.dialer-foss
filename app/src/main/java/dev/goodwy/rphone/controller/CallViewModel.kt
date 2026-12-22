@@ -27,6 +27,7 @@ class CallViewModel(
     val currentCallSession: StateFlow<CallSession?> = callRepository.currentCallSession
     val allCalls: StateFlow<List<Call>> = callRepository.allCalls
     val audioState = callRepository.audioState
+    val automaticSpeaker = callRepository.automaticSpeaker
     val isCallUiVisible = callRepository.isActivityVisible
     val callerMetadataMap = callStateManager.callerMetadataMap
     

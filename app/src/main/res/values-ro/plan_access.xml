@@ -2,8 +2,8 @@
 <resources>
     <string name="plan_current">Plan curent: %1$s</string>
     <string name="plan_free_summary">Apeluri, contacte, căutare, favorite și backup de bază.</string>
-    <string name="plan_plus_summary">Optimizarea contactelor la cerere, cu toate sursele disponibile și selecție multiplă.</string>
-    <string name="plan_premium_summary">Power Up, actualizări automate ale contactelor și personalizare vizuală avansată.</string>
+    <string name="plan_plus_summary">Optimizezi contactele, alegi prioritatea dispozitivelor Bluetooth și ai acțiuni rapide, notițe, mementouri, extensii și înregistrare manuală a apelurilor.</string>
+    <string name="plan_premium_summary">Tot ce include Power Up, plus actualizarea automată a contactelor, transcriere automată cu dot.dictate și personalizare avansată.</string>
     <plurals name="plan_trial_remaining">
         <item quantity="one">Trial Complete: %1$d zi rămasă</item>
         <item quantity="few">Trial Complete: %1$d zile rămase</item>

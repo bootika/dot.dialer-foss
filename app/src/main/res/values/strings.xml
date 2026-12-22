@@ -896,7 +896,7 @@
     <string name="confirmation_duration">Duration</string>
     <string name="confirmation_try">What you can try</string>
     <string name="confirmation_included">What’s included</string>
-    <string name="confirmation_complete_features">Contacts Optimizer, automatic photo updates and more ways to customize dot.dialer.</string>
+    <string name="confirmation_complete_features">Everything in Power Up, plus automatic contact updates, automatic transcription with dot.dictate and advanced customization.</string>
     <string name="confirmation_after_trial">After the trial</string>
     <string name="confirmation_subscription">Subscription</string>
     <string name="confirmation_manage_subscription">Manage your subscription in Google Play.</string>
@@ -904,7 +904,7 @@
     <string name="confirmation_after_plan">You’ll return to %1$s if it’s still active.</string>
     <string name="confirmation_done">Done</string>
     <string name="confirmation_trial_intro_compact">Try %1$s for 30 days.</string>
-    <string name="confirmation_plus_features_compact">Optimize your contacts.</string>
-    <string name="confirmation_complete_features_compact">Optimize contacts, update photos and customize.</string>
+    <string name="confirmation_plus_features_compact">Contacts, call tools and Bluetooth priorities.</string>
+    <string name="confirmation_complete_features_compact">Power Up, automation and customization.</string>
     <string name="confirmation_after_free_compact">Calls, contacts, search and favorites stay free.</string>
 </resources>

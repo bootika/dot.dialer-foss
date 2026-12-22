@@ -2,8 +2,8 @@
 <resources>
     <string name="plan_current">Gói hiện tại: %1$s</string>
     <string name="plan_free_summary">Cuộc gọi, danh bạ, tìm kiếm, yêu thích và sao lưu cơ bản.</string>
-    <string name="plan_plus_summary">Contacts Optimizer đầy đủ theo yêu cầu, mọi nguồn khả dụng và chọn hàng loạt.</string>
-    <string name="plan_premium_summary">Power Up, tự động cập nhật danh bạ và tùy chỉnh giao diện nâng cao.</string>
+    <string name="plan_plus_summary">Tối ưu danh bạ, đặt mức ưu tiên Bluetooth và dùng thao tác nhanh, ghi chú cuộc gọi, lời nhắc, số máy lẻ và ghi âm thủ công.</string>
+    <string name="plan_premium_summary">Tất cả tính năng của Power Up, cùng với cập nhật danh bạ tự động, tự động chuyển giọng nói thành văn bản bằng dot.dictate và tùy chỉnh nâng cao.</string>
     <plurals name="plan_trial_remaining">
         <item quantity="other">Dùng thử Complete: còn %1$d ngày</item>
     </plurals>

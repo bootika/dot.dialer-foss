@@ -763,7 +763,7 @@
     <string name="confirmation_duration">Laufzeit</string>
     <string name="confirmation_try">Das kannst du testen</string>
     <string name="confirmation_included">Das ist enthalten</string>
-    <string name="confirmation_complete_features">Kontaktoptimierung, automatische Foto-Updates und mehr Anpassungsmöglichkeiten.</string>
+    <string name="confirmation_complete_features">Alles aus Power Up plus automatische Kontaktaktualisierung, automatische Transkription mit dot.dictate und erweiterte Anpassungen.</string>
     <string name="confirmation_after_trial">Nach der Testphase</string>
     <string name="confirmation_subscription">Abo</string>
     <string name="confirmation_manage_subscription">Verwalte dein Abo in Google Play.</string>
@@ -771,7 +771,7 @@
     <string name="confirmation_after_plan">Du wechselst zu %1$s zurück, falls der Tarif noch aktiv ist.</string>
     <string name="confirmation_done">Fertig</string>
     <string name="confirmation_trial_intro_compact">Teste %1$s für 30 Tage.</string>
-    <string name="confirmation_plus_features_compact">Kontakte optimieren.</string>
-    <string name="confirmation_complete_features_compact">Kontakte optimieren, Fotos aktualisieren, anpassen.</string>
+    <string name="confirmation_plus_features_compact">Kontakte, Anrufoptionen und Bluetooth-Prioritäten.</string>
+    <string name="confirmation_complete_features_compact">Power Up, Automatisierung und Anpassungen.</string>
     <string name="confirmation_after_free_compact">Anrufe, Kontakte, Suche und Favoriten bleiben gratis.</string>
 </resources>

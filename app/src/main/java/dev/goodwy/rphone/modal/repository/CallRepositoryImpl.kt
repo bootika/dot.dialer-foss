@@ -30,6 +30,8 @@ class CallRepositoryImpl : ICallRepository {
     override val allCalls: StateFlow<List<Call>> = _allCalls.asStateFlow()
 
     private val _audioState = MutableStateFlow<CallAudioState?>(null)
+    private val speakerRule = MutableStateFlow(false)
+    override val automaticSpeaker: StateFlow<Boolean> = speakerRule
     override val audioState: StateFlow<CallAudioState?> = _audioState.asStateFlow()
 
     private val _isActivityVisible = MutableStateFlow(false)
@@ -46,6 +48,7 @@ class CallRepositoryImpl : ICallRepository {
         routing?.cancel()
         routing = automatic
         automatic?.confirmedAudio = { _audioState.value }
+        automatic?.onSpeakerRule = { speakerRule.value = it }
         automatic?.requestRoute = { route -> Build.VERSION.SDK_INT >= 34 && endpointRouter?.setRoute(route) == true }
         this.inCallService = service
         _audioState.value = null

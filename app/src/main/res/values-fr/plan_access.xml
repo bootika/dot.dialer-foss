@@ -2,8 +2,8 @@
 <resources>
     <string name="plan_current">Offre actuelle : %1$s</string>
     <string name="plan_free_summary">Appels, contacts, recherche, favoris et sauvegarde de base.</string>
-    <string name="plan_plus_summary">Contacts Optimizer complet à la demande, avec toutes les sources disponibles et la sélection multiple.</string>
-    <string name="plan_premium_summary">Power Up, mises à jour automatiques des contacts et personnalisation visuelle avancée.</string>
+    <string name="plan_plus_summary">Optimisez vos contacts, gérez les priorités Bluetooth et profitez des actions rapides, notes d’appel, rappels, numéros de poste et enregistrements manuels.</string>
+    <string name="plan_premium_summary">Tout Power Up, plus la mise à jour automatique des contacts, la transcription automatique avec dot.dictate et la personnalisation avancée.</string>
     <plurals name="plan_trial_remaining">
         <item quantity="one">Essai Complete : %1$d jour restant</item>
         <item quantity="many">Essai Complete : %1$d jours restants</item>

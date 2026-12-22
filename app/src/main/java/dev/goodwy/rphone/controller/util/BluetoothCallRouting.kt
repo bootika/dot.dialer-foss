@@ -80,6 +80,7 @@ internal class BluetoothCallRouting(
     private val scope: CoroutineScope,
 ) {
     var confirmedAudio: () -> CallAudioState? = { null }
+    var onSpeakerRule: (Boolean) -> Unit = {}
     var requestRoute: (Int) -> Boolean = { false }
     private val gate = AudioStartGate<Call>()
     private var watcher: Job? = null
@@ -96,6 +97,7 @@ internal class BluetoothCallRouting(
     }
 
     private fun clear() {
+        onSpeakerRule(false)
         watcher?.cancel()
         pending?.cancel()
         watcher = null
@@ -165,7 +167,8 @@ internal class BluetoothCallRouting(
     @Suppress("DEPRECATION")
     @SuppressLint("MissingPermission")
     private fun applyRoute(call: Call) {
-        if (!gate.valid(call) || !prefs.hasRouting() || !service.bluetoothAllowed() ||
+        if (!prefs.hasRouting() || !service.bluetoothAllowed()) return cancel()
+        if (!gate.valid(call) ||
             service.calls.singleOrNull() !== call) return
         val state = call.currentTelecomState()
         if (state != Call.STATE_DIALING && state != Call.STATE_ACTIVE) return
@@ -184,6 +187,8 @@ internal class BluetoothCallRouting(
         if (gate.selected?.let { it !in available } == true) return cancel()
         val rule = preferredRule(rules, available) ?: return
         gate.select(rule.id)
+        onSpeakerRule(rule.choice == AudioChoice.SPEAKER &&
+            audio.supportedRouteMask and CallAudioState.ROUTE_SPEAKER != 0)
         val device = devices[rule.id]
         val target = automaticTarget(rule.choice, audio.route, audio.supportedRouteMask,
             device != null, device != null && (legacy ?: audio).activeBluetoothDevice == device) ?: return

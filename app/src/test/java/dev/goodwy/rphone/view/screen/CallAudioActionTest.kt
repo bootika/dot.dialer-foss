@@ -36,11 +36,13 @@ class CallAudioActionTest {
     private val requests = mutableListOf<Int>()
 
 
+    private val speakerRule = mutableStateOf(false)
+
     private fun mount() {
         rule.setContent {
             DotDialerTheme(systemDark = false) {
                 val state = audio.value
-                CallAudioAction(state, supportedCallAudioRoutes(state.supportedRouteMask), true, false, false, 20f) {
+                CallAudioAction(state, supportedCallAudioRoutes(state.supportedRouteMask), true, false, false, 20f, speakerRule.value) {
                     requests.add(it)
                 }
             }
@@ -48,6 +50,32 @@ class CallAudioActionTest {
     }
 
     private fun button() = rule.onNodeWithTag("callRoundActionSurface")
+
+    @Test fun automaticSpeakerFiltersTransientHandoffOnly() {
+        speakerRule.value = true
+        audio.value = CallScreenAudioSnapshot(route = ROUTE_SPEAKER, supportedRouteMask = pair or ROUTE_BLUETOOTH,
+            bluetoothDeviceName = "Audio 1")
+        mount()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        fun change(route: Int, elapsed: Long, label: String) {
+            audio.value = audio.value.copy(route = route)
+            rule.mainClock.advanceTimeBy(32)
+            rule.waitForIdle()
+            rule.mainClock.advanceTimeBy(elapsed - 32)
+            rule.onNodeWithText(label).assertExists()
+        }
+        change(ROUTE_BLUETOOTH, 400, "Speaker")
+        change(ROUTE_SPEAKER, 200, "Speaker")
+        change(ROUTE_BLUETOOTH, 600, "Audio 1")
+        change(ROUTE_SPEAKER, 48, "Speaker")
+        change(ROUTE_BLUETOOTH, 100, "Speaker")
+        button().performClick()
+        assertEquals(listOf(ROUTE_SPEAKER), requests)
+        speakerRule.value = false
+        change(ROUTE_BLUETOOTH, 48, "Audio 1")
+        rule.mainClock.autoAdvance = true
+    }
 
     @Test fun directToggleWaitsForTelecomAndDoesNotOpenPicker() {
         mount()

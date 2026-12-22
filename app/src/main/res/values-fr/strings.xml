@@ -768,7 +768,7 @@
     <string name="confirmation_duration">Durée</string>
     <string name="confirmation_try">Fonctions à essayer</string>
     <string name="confirmation_included">Fonctions incluses</string>
-    <string name="confirmation_complete_features">Optimisation des contacts, mise à jour automatique des photos et plus d’options de personnalisation.</string>
+    <string name="confirmation_complete_features">Tout Power Up, plus la mise à jour automatique des contacts, la transcription automatique avec dot.dictate et la personnalisation avancée.</string>
     <string name="confirmation_after_trial">Après l’essai</string>
     <string name="confirmation_subscription">Abonnement</string>
     <string name="confirmation_manage_subscription">Gère ton abonnement dans Google Play.</string>
@@ -776,7 +776,7 @@
     <string name="confirmation_after_plan">Tu reviendras à %1$s si cette offre est encore active.</string>
     <string name="confirmation_done">Terminé</string>
     <string name="confirmation_trial_intro_compact">Essaie %1$s pendant 30 jours.</string>
-    <string name="confirmation_plus_features_compact">Optimise tes contacts.</string>
-    <string name="confirmation_complete_features_compact">Contacts optimisés, photos à jour et personnalisation.</string>
+    <string name="confirmation_plus_features_compact">Contacts, outils d’appel et priorités Bluetooth.</string>
+    <string name="confirmation_complete_features_compact">Power Up, automatisation et personnalisation.</string>
     <string name="confirmation_after_free_compact">Appels, contacts, recherche et favoris dans Free.</string>
 </resources>

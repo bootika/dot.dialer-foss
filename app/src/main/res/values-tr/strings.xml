@@ -763,7 +763,7 @@
     <string name="confirmation_duration">Süre</string>
     <string name="confirmation_try">Deneyebileceğin özellikler</string>
     <string name="confirmation_included">Dahil olanlar</string>
-    <string name="confirmation_complete_features">Kişi iyileştirme, otomatik fotoğraf güncellemeleri ve daha fazla özelleştirme seçeneği.</string>
+    <string name="confirmation_complete_features">Tüm Power Up özelliklerine ek olarak otomatik kişi güncellemeleri, dot.dictate ile otomatik yazıya dökme ve gelişmiş kişiselleştirme.</string>
     <string name="confirmation_after_trial">Denemeden sonra</string>
     <string name="confirmation_subscription">Abonelik</string>
     <string name="confirmation_manage_subscription">Aboneliğini Google Play’den yönet.</string>
@@ -771,7 +771,7 @@
     <string name="confirmation_after_plan">Hâlâ etkinse %1$s planına dönersin.</string>
     <string name="confirmation_done">Bitti</string>
     <string name="confirmation_trial_intro_compact">%1$s planını 30 gün dene.</string>
-    <string name="confirmation_plus_features_compact">Kişilerini iyileştir.</string>
-    <string name="confirmation_complete_features_compact">Kişileri iyileştir, fotoğrafları güncelle ve özelleştir.</string>
+    <string name="confirmation_plus_features_compact">Kişiler, arama araçları ve Bluetooth öncelikleri.</string>
+    <string name="confirmation_complete_features_compact">Power Up, otomasyon ve kişiselleştirme.</string>
     <string name="confirmation_after_free_compact">Aramalar, kişiler, arama ve favoriler ücretsiz kalır.</string>
 </resources>

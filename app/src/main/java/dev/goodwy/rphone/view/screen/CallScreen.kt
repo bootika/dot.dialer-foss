@@ -946,8 +946,10 @@ private fun ExpressiveCallScreenContent(
                                             callViewModel.toggleMute()
                                         }
                                         key(call) {
+                                            val automaticSpeaker by callViewModel.automaticSpeaker.collectAsStateWithLifecycle()
                                             CallAudioAction(
                                                 audio = screenAudio,
+                                                automaticSpeaker = automaticSpeaker,
                                                 routes = supportedAudioRoutes,
                                                 enabled = controls.audioRoute,
                                                 useLiquidGlass = useLgCallScreen,

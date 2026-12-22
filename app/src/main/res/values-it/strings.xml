@@ -768,7 +768,7 @@
     <string name="confirmation_duration">Durata</string>
     <string name="confirmation_try">Cosa puoi provare</string>
     <string name="confirmation_included">Cosa è incluso</string>
-    <string name="confirmation_complete_features">Ottimizzazione dei contatti, aggiornamento automatico delle foto e più opzioni di personalizzazione.</string>
+    <string name="confirmation_complete_features">Tutto ciò che offre Power Up, più aggiornamento automatico dei contatti, trascrizione automatica con dot.dictate e personalizzazione avanzata.</string>
     <string name="confirmation_after_trial">Dopo la prova</string>
     <string name="confirmation_subscription">Abbonamento</string>
     <string name="confirmation_manage_subscription">Gestisci l’abbonamento su Google Play.</string>
@@ -776,7 +776,7 @@
     <string name="confirmation_after_plan">Tornerai a %1$s se il piano è ancora attivo.</string>
     <string name="confirmation_done">Fatto</string>
     <string name="confirmation_trial_intro_compact">Prova %1$s per 30 giorni.</string>
-    <string name="confirmation_plus_features_compact">Ottimizza i contatti.</string>
-    <string name="confirmation_complete_features_compact">Ottimizza contatti, aggiorna foto e personalizza.</string>
+    <string name="confirmation_plus_features_compact">Contatti, strumenti di chiamata e priorità Bluetooth.</string>
+    <string name="confirmation_complete_features_compact">Power Up, automazione e personalizzazione.</string>
     <string name="confirmation_after_free_compact">Chiamate, contatti, ricerca e preferiti restano gratis.</string>
 </resources>

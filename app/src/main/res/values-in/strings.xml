@@ -752,7 +752,7 @@
     <string name="confirmation_duration">Durasi</string>
     <string name="confirmation_try">Yang bisa dicoba</string>
     <string name="confirmation_included">Yang disertakan</string>
-    <string name="confirmation_complete_features">Pengoptimal kontak, pembaruan foto otomatis, dan lebih banyak opsi penyesuaian.</string>
+    <string name="confirmation_complete_features">Semua fitur Power Up, ditambah pembaruan kontak otomatis, transkripsi otomatis dengan dot.dictate, dan penyesuaian lanjutan.</string>
     <string name="confirmation_after_trial">Setelah uji coba</string>
     <string name="confirmation_subscription">Langganan</string>
     <string name="confirmation_manage_subscription">Kelola langganan di Google Play.</string>
@@ -760,7 +760,7 @@
     <string name="confirmation_after_plan">Kamu akan kembali ke %1$s jika paketnya masih aktif.</string>
     <string name="confirmation_done">Selesai</string>
     <string name="confirmation_trial_intro_compact">Coba %1$s selama 30 hari.</string>
-    <string name="confirmation_plus_features_compact">Optimalkan kontak.</string>
-    <string name="confirmation_complete_features_compact">Optimalkan kontak, perbarui foto, dan sesuaikan tampilan.</string>
+    <string name="confirmation_plus_features_compact">Kontak, fitur panggilan, dan prioritas Bluetooth.</string>
+    <string name="confirmation_complete_features_compact">Power Up, otomatisasi, dan penyesuaian.</string>
     <string name="confirmation_after_free_compact">Panggilan, kontak, pencarian, dan favorit tetap gratis.</string>
 </resources>

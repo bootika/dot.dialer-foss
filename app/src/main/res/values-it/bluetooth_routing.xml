@@ -1,7 +1,7 @@
 <resources>
-    <string name="bt_title">Audio chiamate Bluetooth</string>
-    <string name="bt_hint">Scegli l’uscita audio per ogni dispositivo.</string>
-    <string name="bt_order">Trascina per riordinare. Ha priorità il primo dispositivo connesso con una preferenza. La scelta manuale resta valida per la chiamata in corso.</string>
+    <string name="bt_title">Audio delle chiamate per dispositivo Bluetooth</string>
+    <string name="bt_hint">Scegli dove ascoltare le chiamate quando si collegano l’auto o le cuffie.</string>
+    <string name="bt_order">Trascina i dispositivi per riordinarli. Ha la precedenza il primo dispositivo connesso con una preferenza impostata.</string>
     <string name="bt_empty">Connetti un dispositivo audio Bluetooth.</string>
     <string name="bt_permission">Consenti dispositivi nelle vicinanze</string>
     <string name="bt_auto">Automatico (Android)</string>

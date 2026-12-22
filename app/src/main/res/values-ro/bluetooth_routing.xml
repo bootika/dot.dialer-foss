@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Sunet apeluri Bluetooth</string>
+    <string name="bt_hint">Alege unde se aude apelul pentru fiecare dispozitiv.</string>
+    <string name="bt_order">Trage pentru a schimba ordinea. Are prioritate primul dispozitiv conectat cu o preferință. Dacă schimbi sunetul manual, alegerea rămâne pentru acel apel.</string>
+    <string name="bt_empty">Conectează un dispozitiv audio Bluetooth.</string>
+    <string name="bt_permission">Permite accesul la dispozitivele din apropiere</string>
+    <string name="bt_auto">Automat (Android)</string>
+    <string name="bt_connected">Conectat</string>
+    <string name="bt_disconnected">Deconectat</string>
+    <string name="bt_up">Mută mai sus</string>
+    <string name="bt_down">Mută mai jos</string>
+    <string name="bt_error">Nu am putut accesa preferințele.</string>
+</resources>

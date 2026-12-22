@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Âm thanh cuộc gọi Bluetooth</string>
+    <string name="bt_hint">Chọn đầu ra âm thanh cho từng thiết bị.</string>
+    <string name="bt_order">Kéo để sắp xếp. Thiết bị được kết nối đầu tiên có tùy chọn sẽ được ưu tiên. Lựa chọn thủ công áp dụng đến hết cuộc gọi.</string>
+    <string name="bt_empty">Kết nối thiết bị âm thanh Bluetooth.</string>
+    <string name="bt_permission">Cho phép truy cập thiết bị ở gần</string>
+    <string name="bt_auto">Tự động (Android)</string>
+    <string name="bt_connected">Đã kết nối</string>
+    <string name="bt_disconnected">Đã ngắt kết nối</string>
+    <string name="bt_up">Di chuyển lên</string>
+    <string name="bt_down">Di chuyển xuống</string>
+    <string name="bt_error">Không thể truy cập tùy chọn.</string>
+</resources>

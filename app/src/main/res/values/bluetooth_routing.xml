@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Bluetooth call audio</string>
+    <string name="bt_hint">Choose where calls play for each device.</string>
+    <string name="bt_order">Drag to set priority. The first connected device with a preference wins. Changing audio during a call overrides it for that call.</string>
+    <string name="bt_empty">Connect a Bluetooth audio device to get started.</string>
+    <string name="bt_permission">Allow nearby devices</string>
+    <string name="bt_auto">Automatic (Android)</string>
+    <string name="bt_connected">Connected</string>
+    <string name="bt_disconnected">Disconnected</string>
+    <string name="bt_up">Move up</string>
+    <string name="bt_down">Move down</string>
+    <string name="bt_error">Couldn’t access your preferences.</string>
+</resources>

@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Bluetooth-Anrufaudio</string>
+    <string name="bt_hint">Audioausgabe für jedes Gerät wählen.</string>
+    <string name="bt_order">Zum Sortieren ziehen. Das erste verbundene Gerät mit einer Einstellung hat Vorrang. Eine manuelle Auswahl gilt für das laufende Gespräch.</string>
+    <string name="bt_empty">Verbinde ein Bluetooth-Audiogerät.</string>
+    <string name="bt_permission">Geräte in der Nähe zulassen</string>
+    <string name="bt_auto">Automatisch (Android)</string>
+    <string name="bt_connected">Verbunden</string>
+    <string name="bt_disconnected">Getrennt</string>
+    <string name="bt_up">Nach oben</string>
+    <string name="bt_down">Nach unten</string>
+    <string name="bt_error">Zugriff auf Einstellungen fehlgeschlagen.</string>
+</resources>

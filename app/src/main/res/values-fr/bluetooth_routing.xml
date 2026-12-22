@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Audio des appels Bluetooth</string>
+    <string name="bt_hint">Choisissez la sortie audio pour chaque appareil.</string>
+    <string name="bt_order">Faites glisser pour définir la priorité. Le premier appareil connecté avec une préférence est prioritaire. Un choix manuel reste valable pour cet appel.</string>
+    <string name="bt_empty">Connectez un appareil audio Bluetooth.</string>
+    <string name="bt_permission">Autoriser les appareils à proximité</string>
+    <string name="bt_auto">Automatique (Android)</string>
+    <string name="bt_connected">Connecté</string>
+    <string name="bt_disconnected">Déconnecté</string>
+    <string name="bt_up">Monter</string>
+    <string name="bt_down">Descendre</string>
+    <string name="bt_error">Impossible d’accéder aux préférences.</string>
+</resources>

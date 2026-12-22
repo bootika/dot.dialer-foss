@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Bluetooth arama sesi</string>
+    <string name="bt_hint">Her cihaz için ses çıkışını seçin.</string>
+    <string name="bt_order">Önceliği değiştirmek için sürükleyin. Tercih ayarlanan ilk bağlı cihaz önceliklidir. Elle yaptığınız seçim arama boyunca geçerlidir.</string>
+    <string name="bt_empty">Bir Bluetooth ses cihazı bağlayın.</string>
+    <string name="bt_permission">Yakındaki cihazlara izin ver</string>
+    <string name="bt_auto">Otomatik (Android)</string>
+    <string name="bt_connected">Bağlı</string>
+    <string name="bt_disconnected">Bağlı değil</string>
+    <string name="bt_up">Yukarı taşı</string>
+    <string name="bt_down">Aşağı taşı</string>
+    <string name="bt_error">Tercihlere erişilemedi.</string>
+</resources>

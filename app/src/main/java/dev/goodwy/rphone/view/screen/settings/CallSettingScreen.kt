@@ -44,6 +44,7 @@ fun CallSettingScreen(navigator: DestinationsNavigator, section: String = "norma
                     supporting = stringResource(R.string.calling_accounts_subtitle),
                     onClick = { navigator.navigate(CallAccountsScreenDestination) }) }
             }
+            item { DotSettingsCard { BluetoothRoutingSettings(prefs) } }
             if (AndroidAutoIntegration.isAvailable()) {
                 item {
                     SettingsSectionLabel(stringResource(R.string.android_auto))

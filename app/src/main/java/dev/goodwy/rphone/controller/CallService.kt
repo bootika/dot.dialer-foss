@@ -91,7 +91,7 @@ class CallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         AppDiagnostics.record(DiagnosticEvent.CallServiceStarted)
-        (callRepository as? CallRepositoryImpl)?.bindService(this)
+        (callRepository as? CallRepositoryImpl)?.bindService(this, dev.goodwy.rphone.controller.util.BluetoothCallRouting(this, preferenceManager, serviceScope))
 
         // Register the receiver to track screen locks
         val filter = IntentFilter().apply {

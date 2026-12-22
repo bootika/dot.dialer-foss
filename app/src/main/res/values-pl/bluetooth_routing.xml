@@ -1,0 +1,13 @@
+<resources>
+    <string name="bt_title">Dźwięk połączeń Bluetooth</string>
+    <string name="bt_hint">Wybierz wyjście dźwięku dla każdego urządzenia.</string>
+    <string name="bt_order">Przeciągnij, aby ustawić kolejność. Pierwszeństwo ma pierwsze połączone urządzenie z ustawioną preferencją. Ręczny wybór obowiązuje do końca rozmowy.</string>
+    <string name="bt_empty">Połącz urządzenie audio Bluetooth.</string>
+    <string name="bt_permission">Zezwól na dostęp do urządzeń w pobliżu</string>
+    <string name="bt_auto">Automatycznie (Android)</string>
+    <string name="bt_connected">Połączono</string>
+    <string name="bt_disconnected">Rozłączono</string>
+    <string name="bt_up">Przenieś w górę</string>
+    <string name="bt_down">Przenieś w dół</string>
+    <string name="bt_error">Nie można uzyskać dostępu do preferencji.</string>
+</resources>

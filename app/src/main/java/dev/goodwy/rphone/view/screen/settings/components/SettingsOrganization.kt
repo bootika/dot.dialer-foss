@@ -105,6 +105,7 @@ internal val settingsOptions = listOf(
     SettingsOption("K06", R.string.proximity_sensor, SettingsEditor.CALLS, true, R.string.compatibility),
     SettingsOption("K07", R.string.pocket_mode_prevention, SettingsEditor.CALLS, false, R.string.call_behavior),
     SettingsOption("K04", R.string.android_auto_integration, SettingsEditor.CALLS, false, R.string.call_behavior),
+    SettingsOption("K17", R.string.bt_title, SettingsEditor.CALLS, false, R.string.call_behavior),
     SettingsOption("K12", R.string.open_in_dot, SettingsEditor.CALLS, false, R.string.call_behavior),
     SettingsOption("K11", R.string.call_message_channel, SettingsEditor.CALLS, false, R.string.call_behavior),
     SettingsOption("K05", R.string.quick_responses, SettingsEditor.QUICK, false, R.string.quick_responses),

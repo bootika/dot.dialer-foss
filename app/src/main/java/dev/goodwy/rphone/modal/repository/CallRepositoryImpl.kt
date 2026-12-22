@@ -46,7 +46,7 @@ class CallRepositoryImpl : ICallRepository {
         routing?.cancel()
         routing = automatic
         automatic?.confirmedAudio = { _audioState.value }
-        automatic?.requestRoute = { route -> endpointRouter?.setRoute(route) == true }
+        automatic?.requestRoute = { route -> Build.VERSION.SDK_INT >= 34 && endpointRouter?.setRoute(route) == true }
         this.inCallService = service
         _audioState.value = null
         if (Build.VERSION.SDK_INT >= 34) {

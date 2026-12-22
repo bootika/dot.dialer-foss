@@ -53,7 +53,9 @@ internal fun BluetoothPriorityList(
     val down = stringResource(R.string.bt_down)
     val edge = with(LocalDensity.current) { 56.dp.toPx() }
     val active = drag
-    val destination = active?.destination(scroll.value)
+    val destination by remember(active, scroll) {
+        derivedStateOf { active?.destination(scroll.value) }
+    }
     LaunchedEffect(active) {
         if (active == null) return@LaunchedEffect
         var last = withFrameNanos { it }
@@ -76,10 +78,11 @@ internal fun BluetoothPriorityList(
         .verticalScroll(scroll, enabled = active == null)) {
         rules.forEachIndexed { index, rule -> key(rule.id) {
             val moving = active?.index == index
+            val target = destination
             val shift = when {
-                active == null || destination == null -> 0
-                index > active.index && index <= destination -> -1
-                index < active.index && index >= destination -> 1
+                active == null || target == null -> 0
+                index > active.index && index <= target -> -1
+                index < active.index && index >= target -> 1
                 else -> 0
             }
             val offset by animateFloatAsState(shift * (active?.height ?: 0).toFloat(),
@@ -105,7 +108,7 @@ internal fun BluetoothPriorityList(
                         if (index < rules.lastIndex) add(CustomAccessibilityAction(down) { move(rule.id, 1); true })
                     }
                 }, verticalAlignment = Alignment.CenterVertically) {
-                val position = if (moving) destination ?: index else index + shift
+                val position = if (moving) target ?: index else index + shift
                 Text("${position + 1}", Modifier.width(28.dp), color = MaterialTheme.colorScheme.primary)
                 content(rule)
                 if (rules.size > 1) Box(Modifier.size(48.dp).pointerInput(ids) {

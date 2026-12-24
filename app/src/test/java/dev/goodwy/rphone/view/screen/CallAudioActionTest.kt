@@ -159,9 +159,10 @@ class CallAudioActionTest {
             for ((i, center) in centers.withIndex()) {
                 val cx = center.x.toInt()
                 val cy = center.y.toInt()
+                val neutral = i == 0 || i == 3 || i == 9
                 fun ink(x: Int) = (-12..12).any { dy ->
                     val red = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + dy))
-                    if ((i == 9 || i >= 11) != dark) red < 120 else red > 135
+                    if ((neutral || i >= 11) != dark) red < 120 else red > 135
                 }
                 if (i < 11) {
                     val count = when (i) {
@@ -172,13 +173,13 @@ class CallAudioActionTest {
                     }
                     val active = when (count) { 3 -> i; 4 -> i - 3; else -> i - 7 }
                     fun bright(x: Int) = android.graphics.Color.red(bitmap.getPixel(cx + x, cy + 19)) > 150
-                    assertEquals("button $i background", (i == 9) != dark, bright(20))
+                    assertEquals("button $i background", neutral != dark, bright(20))
                     if (count == 0) {
                         assertEquals(false, (-15..15).any { bright(it) != bright(20) })
                     }
                     repeat(count) { dot ->
                         val x = 8 * dot - (count - 1) * 4
-                        assertEquals("button $i dot $dot", (dot == active) != dark, bright(x))
+                        assertEquals("button $i dot $dot", ((dot == active) != neutral) != dark, bright(x))
                     }
                     continue
                 }

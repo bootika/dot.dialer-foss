@@ -212,7 +212,12 @@ rule.waitUntil(5000) { rule.mainClock.advanceTimeByFrame(); var ready=false; rul
         startKoin { modules(module { single { prefs }; single<IContactsRepository> { contacts }; single { viewModel } }) }
         val resolver = CallIdentityResolver(contacts)
         displayed.value = call(NUMBER)
-        if(telecomPhoto) ReflectionHelpers.setField(displayed.value!!.details,"mContactPhotoUri",android.net.Uri.parse("content://test-images/caller-photo"))
+        if (telecomPhoto) {
+            val uri = Uri.parse("content://test-images/caller-photo")
+            org.robolectric.Shadows.shadowOf(context.contentResolver)
+                .registerInputStreamSupplier(uri) { image.inputStream() }
+            ReflectionHelpers.setField(displayed.value!!.details, "mContactPhotoUri", uri)
+        }
         if (servicePhoto) metadata.value = CallerMetadata(NUMBER, "Test Alexandru Butica", true, photo)
         rule.mainClock.autoAdvance = false
         val softwareView = object : android.view.View(rule.activity) { override fun isHardwareAccelerated() = false }
@@ -248,7 +253,8 @@ rule.waitUntil(5000) { rule.mainClock.advanceTimeByFrame(); var ready=false; rul
             router.legacyChanged(android.telecom.CallAudioState(false, 1, 1))
         }
         frames()
-        rule.onNodeWithText(context.getString(dev.goodwy.rphone.R.string.audio_route_handset)).assertExists()
+        // Without accessories this control toggles speaker, even while disabled.
+        rule.onNodeWithText(context.getString(dev.goodwy.rphone.R.string.audio_route_speaker)).assertExists()
         rule.onAllNodesWithTag("callRoundActionSurface", true)[2].assertIsNotEnabled()
         rule.runOnIdle { router.currentChanged(handset); router.availableChanged(listOf(handset, speaker)) }
         frames()

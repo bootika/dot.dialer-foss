@@ -27,10 +27,12 @@ import dev.goodwy.rphone.controller.util.GooglePeoplePhotoSource
 import dev.goodwy.rphone.controller.util.PlatformGoogleContactsAuthorization
 import dev.goodwy.rphone.modal.db.RillDatabase
 import dev.goodwy.rphone.modal.`interface`.ICallRepository
+import dev.goodwy.rphone.modal.`interface`.TelecomCallRepository
 import dev.goodwy.rphone.modal.repository.CallRepositoryImpl
 import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.viewModel
+import org.koin.dsl.bind
 import org.koin.dsl.module
 
 /** Production bindings shared by every distribution; store bindings stay in the flavor module. */
@@ -82,7 +84,7 @@ internal val commonAppModule = module {
     single { GetCallerNameUseCase(get()) }
     single { CallStateManager(get(), resolvePhoto = dev.goodwy.rphone.controller.util.ReadableCallPhotoResolver(androidContext())::resolve, unknownPhoto = { dev.goodwy.rphone.controller.util.UnsavedNumberAvatars.resolve(androidContext(),it,get()) }) }
     single { CallNotificationManager(androidContext(), get()) }
-    single<ICallRepository> { CallRepositoryImpl() }
+    single<TelecomCallRepository> { CallRepositoryImpl() } bind ICallRepository::class
     single { dev.goodwy.rphone.controller.util.SimRedialCoordinator(androidContext(), get()) }
     single { dev.goodwy.rphone.controller.util.CallSessionReminders(androidContext(), get(), get()) }
 

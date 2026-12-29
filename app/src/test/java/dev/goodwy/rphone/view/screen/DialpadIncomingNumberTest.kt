@@ -37,6 +37,29 @@ class DialpadIncomingNumberTest {
         rule.onNodeWithText("+390612345678").assertExists()
     }
 
+    @Test fun middlePasteAndBackspaceKeepSuffixUntilAnotherExternalNumberArrives() {
+        val incoming = mutableStateOf<String?>("+40123;45")
+        lateinit var editor: MutableState<String>
+        rule.setContent {
+            editor = rememberDialpadNumber(incoming.value) { error("External number must win") }
+            Text(editor.value)
+        }
+        var cursor = 6
+        val applyEdit: (String, Int) -> Unit = { number, position ->
+            editor.value = number
+            cursor = position
+        }
+        rule.runOnIdle { insertDialpadText(editor.value, cursor, ",78", applyEdit) }
+        rule.onNodeWithText("+40123,78;45").assertExists()
+        rule.runOnIdle { eraseDialpadDigit(editor.value, cursor, applyEdit) }
+        rule.onNodeWithText("+40123,7;45").assertExists()
+        rule.runOnIdle { insertDialpadText(editor.value, cursor, "9", applyEdit) }
+        rule.onNodeWithText("+40123,79;45").assertExists()
+        rule.runOnIdle { incoming.value = "456" }
+        rule.onNodeWithText("456").assertExists()
+        rule.onNodeWithText("+40123,79;45").assertDoesNotExist()
+    }
+
     @Test fun nullLaunchKeepsDraftAndExplicitEmptyClearsIt() {
         val incoming=mutableStateOf<String?>(null)
         lateinit var editor: MutableState<String>

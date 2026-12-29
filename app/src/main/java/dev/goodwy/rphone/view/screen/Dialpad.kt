@@ -242,15 +242,15 @@ fun DialPadContent(
             if (text.isNotEmpty()) {
                 io.github.bootika.dotdialer.observability.ProductStatistics.get(context, prefs).recordUsage()
             }
-            val at = cursorPosition.coerceIn(0, number.length)
-            number = number.substring(0, at) + text + number.substring(at)
-            cursorPosition = at + text.length
+            insertDialpadText(number, cursorPosition, text) { edited, cursor ->
+                number = edited
+                cursorPosition = cursor
+            }
         }
         fun backspaceAtCursor() {
-            val at = cursorPosition.coerceIn(0, number.length)
-            if (at > 0) {
-                number = number.removeRange(at - 1, at)
-                cursorPosition = at - 1
+            eraseDialpadDigit(number, cursorPosition) { edited, cursor ->
+                number = edited
+                cursorPosition = cursor
             }
         }
         fun replaceNumber(text: String) {
@@ -2270,65 +2270,6 @@ internal fun DialpadNumberDisplay(
                 }
             }
         }
-    }
-}
-
-object T9Matcher {
-    fun isMatch(contactName: String, query: String): Boolean {
-        if (query.isEmpty()) return false
-
-        val startIndices = mutableListOf(0)
-        for (i in 0 until contactName.length - 1) {
-            val c = contactName[i]
-            if (c == ' ' || c == '-' || c == '.' || c == '_') {
-                startIndices.add(i + 1)
-            }
-        }
-
-        for (startIndex in startIndices) {
-            var qIdx = 0
-            var nIdx = startIndex
-
-            while (qIdx < query.length && nIdx < contactName.length) {
-                val nC = contactName[nIdx]
-                if (nC == ' ' || nC == '-' || nC == '.' || nC == '_') {
-                    nIdx++
-                    continue
-                }
-
-                if (charToT9(nC) != query[qIdx]) {
-                    break
-                }
-                qIdx++
-                nIdx++
-            }
-
-            if (qIdx == query.length) return true
-        }
-
-        return false
-    }
-
-    private fun charToT9(c: Char): Char = when (c.uppercaseChar()) {
-        'A', 'B', 'C' -> '2'
-        'D', 'E', 'F' -> '3'
-        'G', 'H', 'I' -> '4'
-        'J', 'K', 'L' -> '5'
-        'M', 'N', 'O' -> '6'
-        'P', 'Q', 'R', 'S' -> '7'
-        'T', 'U', 'V' -> '8'
-        'W', 'X', 'Y', 'Z' -> '9'
-        '0' -> '0'
-        '1' -> '1'
-        '2' -> '2'
-        '3' -> '3'
-        '4' -> '4'
-        '5' -> '5'
-        '6' -> '6'
-        '7' -> '7'
-        '8' -> '8'
-        '9' -> '9'
-        else -> ' '
     }
 }
 

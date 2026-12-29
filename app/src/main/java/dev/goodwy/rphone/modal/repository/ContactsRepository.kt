@@ -212,7 +212,7 @@ class ContactsRepository(
             android.util.Log.e("ContactsRepository", "Unable to read contact details", e)
         }
 
-        return@withContext contactsMap.values.toList().sortedBy { it.displayName.lowercase() }
+        return@withContext contactsMap.values.sortedBy { it.displayName.lowercase() }
     }
 
     override suspend fun getContactsFull(includePrivate: Boolean, includeHidden: Boolean): List<Contact> = withContext(Dispatchers.IO) {
@@ -398,8 +398,7 @@ class ContactsRepository(
             android.util.Log.e("ContactsRepository", "Unable to read full contact details", e)
         }
 
-        return@withContext contactsMap.values.toList()
-            .sortedBy { it.displayName.lowercase() }
+        return@withContext contactsMap.values.sortedBy { it.displayName.lowercase() }
     }
 
     private fun resolveLookupKey(lookupKey: String): String? {

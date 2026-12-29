@@ -252,6 +252,37 @@ fun ContactEditScreen(
         }
     }
     var extensionsChanged by rememberSaveable(existingContact) { mutableStateOf(false) }
+
+    // Both orientations keep the preview, provider rows and local extensions aligned.
+    fun addPhoneRow() {
+        phoneDetails.add(blankPhoneDetail)
+        phoneNumbers.add("")
+        extensions.add(dev.goodwy.rphone.controller.util.PhoneExtension())
+    }
+
+    fun deletePhoneRow(index: Int) {
+        if (index < phoneDetails.size && index < phoneNumbers.size) {
+            phoneDetails.removeAt(index)
+            phoneNumbers.removeAt(index)
+            extensions.removeAt(index)
+        }
+    }
+
+    fun changePhoneNumber(index: Int, detail: ContactPhoneDetail, number: String) {
+        if (index < phoneDetails.size && index < phoneNumbers.size) {
+            phoneDetails[index] = detail.copy(number = number)
+            phoneNumbers[index] = number
+        }
+    }
+
+    fun changePhoneLabel(index: Int, detail: ContactPhoneDetail, label: String, type: Int?) {
+        phoneDetails[index] = detail.copy(
+            type = type ?: Phone.TYPE_CUSTOM,
+            label = if (type == null) label else null
+        )
+        phoneNumbers[index] = detail.number
+    }
+
     val emails = rememberSaveable(existingContact, saver = contactEditListSaver<ContactEmail>()) {
         mutableStateListOf<ContactEmail>().apply {
             if (existingContact != null && existingContact.emails.isNotEmpty()) {
@@ -1296,41 +1327,16 @@ fun ContactEditScreen(
                             phoneDetails.forEachIndexed { index, phoneDetail ->
                                 EditPhoneField(
                                     value = phoneDetail.number,
-                                    onValueChange = {
-                                        if (index < phoneDetails.size && index < phoneNumbers.size) {
-                                            phoneDetails[index] = phoneDetail.copy(number = it)
-                                            phoneNumbers[index] = it
-                                        }
-                                    },
+                                    onValueChange = { changePhoneNumber(index, phoneDetail, it) },
                                     label = getPhoneTypeText(context, phoneDetail.type, phoneDetail.label),
-                                    onDelete = if (phoneDetails.size > 1) {
-                                        {
-                                            if (index < phoneDetails.size && index < phoneNumbers.size) {
-                                                phoneDetails.removeAt(index)
-                                                phoneNumbers.removeAt(index)
-                                                extensions.removeAt(index)
-                                            }
-                                        }
-                                    } else null,
-                                    onLabelChange = { newLabel, newType ->
-                                        val newTypeValue = newType ?: Phone.TYPE_CUSTOM
-                                        phoneDetails[index] = phoneDetail.copy(
-                                            type = newTypeValue,
-                                            label = if (newType == null) newLabel else null,
-                                            number = phoneDetail.number
-                                        )
-                                        phoneNumbers[index] = phoneDetail.number
-                                    }
+                                    onDelete = if (phoneDetails.size > 1) { { deletePhoneRow(index) } } else null,
+                                    onLabelChange = { label, type -> changePhoneLabel(index, phoneDetail, label, type) }
                                 )
                                 ContactExtensionFields(extensions[index], extensionPrefs) { extensions[index] = it; extensionsChanged = true }
                             }
                             AddButton(
                                 text = stringResource(R.string.add_phone),
-                                onClick = {
-                                    phoneDetails.add(blankPhoneDetail)
-                                    phoneNumbers.add("")
-                                    extensions.add(dev.goodwy.rphone.controller.util.PhoneExtension())
-                                }
+                                onClick = { addPhoneRow() }
                             )
                         }
                     }
@@ -2034,41 +2040,16 @@ fun ContactEditScreen(
                         phoneDetails.forEachIndexed { index, phoneDetail ->
                             EditPhoneField(
                                 value = phoneDetail.number,
-                                onValueChange = {
-                                    if (index < phoneDetails.size && index < phoneNumbers.size) {
-                                        phoneDetails[index] = phoneDetail.copy(number = it)
-                                        phoneNumbers[index] = it
-                                    }
-                                },
+                                onValueChange = { changePhoneNumber(index, phoneDetail, it) },
                                 label = getPhoneTypeText(context, phoneDetail.type, phoneDetail.label),
-                                onDelete = if (phoneDetails.size > 1) {
-                                    {
-                                        if (index < phoneDetails.size && index < phoneNumbers.size) {
-                                            phoneDetails.removeAt(index)
-                                            phoneNumbers.removeAt(index)
-                                                extensions.removeAt(index)
-                                        }
-                                    }
-                                } else null,
-                                onLabelChange = { newLabel, newType ->
-                                    val newTypeValue = newType ?: Phone.TYPE_CUSTOM
-                                    phoneDetails[index] = phoneDetail.copy(
-                                        type = newTypeValue,
-                                        label = if (newType == null) newLabel else null,
-                                        number = phoneDetail.number
-                                    )
-                                    phoneNumbers[index] = phoneDetail.number
-                                }
+                                onDelete = if (phoneDetails.size > 1) { { deletePhoneRow(index) } } else null,
+                                onLabelChange = { label, type -> changePhoneLabel(index, phoneDetail, label, type) }
                             )
-                                ContactExtensionFields(extensions[index], extensionPrefs) { extensions[index] = it; extensionsChanged = true }
+                            ContactExtensionFields(extensions[index], extensionPrefs) { extensions[index] = it; extensionsChanged = true }
                         }
                         AddButton(
                             text = stringResource(R.string.add_phone),
-                            onClick = {
-                                phoneDetails.add(blankPhoneDetail)
-                                phoneNumbers.add("")
-                                    extensions.add(dev.goodwy.rphone.controller.util.PhoneExtension())
-                            }
+                            onClick = { addPhoneRow() }
                         )
                     }
                 }

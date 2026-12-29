@@ -10,7 +10,7 @@ import android.util.Log
 import android.widget.Toast
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.modal.`interface`.CallSession
-import dev.goodwy.rphone.modal.`interface`.ICallRepository
+import dev.goodwy.rphone.modal.`interface`.TelecomCallRepository
 import dev.goodwy.rphone.controller.util.currentTelecomState
 import dev.goodwy.rphone.controller.util.nextCallAudioRoute
 import dev.goodwy.rphone.controller.util.CallEndpointAudioRouter
@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 private const val CALL_REPOSITORY_LOG_TAG = "CallRepository"
 
-class CallRepositoryImpl : ICallRepository {
+internal class CallRepositoryImpl : TelecomCallRepository {
 
     private val _currentCallSession = MutableStateFlow<CallSession?>(null)
     override val currentCallSession: StateFlow<CallSession?> = _currentCallSession.asStateFlow()
@@ -44,7 +44,7 @@ class CallRepositoryImpl : ICallRepository {
 
     private var routing: BluetoothCallRouting? = null
 
-    internal fun bindService(service: InCallService, automatic: BluetoothCallRouting? = null) {
+    override fun bindService(service: InCallService, automatic: BluetoothCallRouting?) {
         routing?.cancel()
         routing = automatic
         automatic?.confirmedAudio = { _audioState.value }
@@ -64,7 +64,7 @@ class CallRepositoryImpl : ICallRepository {
         }
     }
 
-    fun unbindService() {
+    override fun unbindService() {
         routing?.cancel()
         routing = null
         this.inCallService = null
@@ -89,19 +89,19 @@ class CallRepositoryImpl : ICallRepository {
     }
 
     @androidx.annotation.RequiresApi(34)
-    fun updateAvailableAudioEndpoints(endpoints: List<CallEndpoint>) {
+    override fun updateAvailableAudioEndpoints(endpoints: List<CallEndpoint>) {
         endpointRouter?.availableChanged(endpoints)
         routing?.audioChanged()
     }
 
     @androidx.annotation.RequiresApi(34)
-    fun updateCurrentAudioEndpoint(endpoint: CallEndpoint) {
+    override fun updateCurrentAudioEndpoint(endpoint: CallEndpoint) {
         endpointRouter?.currentChanged(endpoint)
         routing?.audioChanged()
     }
 
     @androidx.annotation.RequiresApi(34)
-    fun updateMuteState(muted: Boolean) {
+    override fun updateMuteState(muted: Boolean) {
         endpointRouter?.muteChanged(muted)
     }
 

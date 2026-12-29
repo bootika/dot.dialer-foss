@@ -28,8 +28,7 @@ import io.github.bootika.dotdialer.diagnostics.AppDiagnostics
 import io.github.bootika.dotdialer.observability.recordConnectedUsage
 import dev.goodwy.rphone.data.manager.CallStateManager
 import dev.goodwy.rphone.modal.`interface`.CallSession
-import dev.goodwy.rphone.modal.`interface`.ICallRepository
-import dev.goodwy.rphone.modal.repository.CallRepositoryImpl
+import dev.goodwy.rphone.modal.`interface`.TelecomCallRepository
 import dev.goodwy.rphone.view.screen.BiometricCallActivity
 import io.github.bootika.dotdialer.core.call.CallPresentationPolicy
 import kotlinx.coroutines.CoroutineScope
@@ -50,7 +49,7 @@ class CallService : InCallService() {
     private val preferenceManager: PreferenceManager by inject()
     private val callStateManager: CallStateManager by inject()
     private val notificationManager: CallNotificationManager by inject()
-    private val callRepository: ICallRepository by inject()
+    private val callRepository: TelecomCallRepository by inject()
     private val contactsRepository: dev.goodwy.rphone.modal.`interface`.IContactsRepository by inject()
     private val photoHydration: dev.goodwy.rphone.controller.util.CallPhotoHydrationManager by inject()
     private val serviceScope = CoroutineScope(Dispatchers.Main + SupervisorJob())
@@ -91,7 +90,7 @@ class CallService : InCallService() {
     override fun onCreate() {
         super.onCreate()
         AppDiagnostics.record(DiagnosticEvent.CallServiceStarted)
-        (callRepository as? CallRepositoryImpl)?.bindService(this, dev.goodwy.rphone.controller.util.BluetoothCallRouting(this, preferenceManager, serviceScope))
+        callRepository.bindService(this, dev.goodwy.rphone.controller.util.BluetoothCallRouting(this, preferenceManager, serviceScope))
 
         // Register the receiver to track screen locks
         val filter = IntentFilter().apply {
@@ -531,15 +530,15 @@ class CallService : InCallService() {
         publishCallAudioState(callRepository, photoSessions::audioChanged, ::updateNotification)
     }
     @androidx.annotation.RequiresApi(34) override fun onAvailableCallEndpointsChanged(availableEndpoints: MutableList<android.telecom.CallEndpoint>) {
-        (callRepository as? CallRepositoryImpl)?.updateAvailableAudioEndpoints(availableEndpoints)
+        callRepository.updateAvailableAudioEndpoints(availableEndpoints)
         publishCallAudioState(callRepository, photoSessions::audioChanged, ::updateNotification)
     }
     @androidx.annotation.RequiresApi(34) override fun onCallEndpointChanged(callEndpoint: android.telecom.CallEndpoint) {
-        (callRepository as? CallRepositoryImpl)?.updateCurrentAudioEndpoint(callEndpoint)
+        callRepository.updateCurrentAudioEndpoint(callEndpoint)
         publishCallAudioState(callRepository, photoSessions::audioChanged, ::updateNotification)
     }
     @androidx.annotation.RequiresApi(34) override fun onMuteStateChanged(isMuted: Boolean) {
-        (callRepository as? CallRepositoryImpl)?.updateMuteState(isMuted)
+        callRepository.updateMuteState(isMuted)
         publishCallAudioState(callRepository, photoSessions::audioChanged, ::updateNotification)
     }
 
@@ -582,7 +581,7 @@ class CallService : InCallService() {
         callRepository.updateAudioState(null)
         callRepository.setPreferredCall(null)
         clearActiveCallSurfaces()
-        (callRepository as? CallRepositoryImpl)?.unbindService()
+        callRepository.unbindService()
         serviceScope.cancel()
         super.onDestroy()
     }

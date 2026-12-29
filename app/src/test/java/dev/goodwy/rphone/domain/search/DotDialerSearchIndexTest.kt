@@ -367,6 +367,29 @@ class DotDialerSearchIndexTest {
     }
 
     @Test
+    fun `home order keys preserve visibility when sources change before the index is rebuilt`() {
+        val first = Contact(id = "a", givenName = "Ana", phoneNumbers = listOf("0711"))
+        val second = Contact(id = "b", givenName = "Ada", phoneNumbers = listOf("0711"))
+        val hidden = Contact(id = "c", givenName = "Ava", phoneNumbers = listOf("0733"))
+        val index = DotDialerSearchIndex.build(listOf(first, second, hidden), emptyList())
+        for (visible in listOf(emptyList(), listOf(first), listOf(second, first), listOf(first, second, first))) {
+            val order = visible.withIndex().associate { (position, contact) -> contact.id to position }
+            for (query in listOf("", "0711", "ava")) {
+                fun results(ids: Set<String>) = DotDialerHomeDirectory.sections(
+                    index = index,
+                    query = query,
+                    foldDiacritics = true,
+                    contactOrder = order,
+                    visibleContactIds = ids,
+                ).contacts.map { it.primaryText }
+                assertEquals(results(visible.mapTo(mutableSetOf(), Contact::id)), results(order.keys))
+                if (query == "" && visible.size >= 2) assertEquals(listOf("Ada", "Ana"), results(order.keys))
+                if (query == "ava" || visible.isEmpty()) assertTrue(results(order.keys).isEmpty())
+            }
+        }
+    }
+
+    @Test
     fun `dialpad preloads the complete address book alphabetically`() {
         val index = DotDialerSearchIndex.build(
             contacts = listOf(

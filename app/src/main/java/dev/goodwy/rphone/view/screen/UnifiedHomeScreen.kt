@@ -401,15 +401,14 @@ fun UnifiedHomeScreen(
     ) {
         if (query.isNotBlank()) delay(HOME_SEARCH_DEBOUNCE_MILLIS)
         value = withContext(Dispatchers.Default) {
+            val contactOrder = contacts.withIndex().associate { (index, contact) -> contact.id to index }
             DotDialerHomeDirectory.sections(
                 index = searchIndex,
                 query = query,
                 foldDiacritics = normalizeDiacritics,
                 repeatContactsInSearchResults = repeatContactsInSearchResults,
-                contactOrder = contacts.withIndex().associate { (index, contact) ->
-                    contact.id to index
-                },
-                visibleContactIds = contacts.mapTo(mutableSetOf(), Contact::id),
+                contactOrder = contactOrder,
+                visibleContactIds = contactOrder.keys,
             )
         }
     }

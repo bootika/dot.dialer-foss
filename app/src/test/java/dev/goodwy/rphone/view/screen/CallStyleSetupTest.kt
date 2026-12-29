@@ -40,7 +40,7 @@ class CallStyleSetupTest {
 
     @Test
     @Config(qualifiers = "ro-rRO-w320dp-h568dp-mdpi")
-    fun welcomeShowsBothRowsAndKeepsContinueVisibleWithDataDetailsOpen() {
+    fun welcomeShowsBothRowsWithoutRetiredDetailsLink() {
         var continued = false
         rule.setContent {
             DotDialerTheme(systemDark = false) { EssentialOnboardingPage { continued = true } }
@@ -50,11 +50,32 @@ class CallStyleSetupTest {
         val continueButton = rule.onNodeWithTag("plan-guide-next")
         continueButton.assertIsDisplayed()
         capture("welcome-320x568")
-        rule.onNodeWithText("Ce date se trimit?").performClick()
-        rule.onNodeWithText("Technical error reports are automatic by default.", substring = true).assertDoesNotExist()
-        rule.onNodeWithText("Rapoartele tehnice de eroare sunt automate implicit.", substring = true).assertExists()
+        rule.onNodeWithText("Ce date se trimit?").assertDoesNotExist()
+        rule.onNodeWithText("Statistici de utilizare").assertDoesNotExist()
         continueButton.assertIsDisplayed().performClick()
         rule.runOnIdle { assertTrue(continued) }
+    }
+
+    @Test
+    @Config(qualifiers = "ro-rRO-w320dp-h568dp-mdpi")
+    fun welcomeCanDisableStatisticsAndContinueOnCompactScreen() {
+        var saved: Boolean? = null
+        var continued = false
+        rule.setContent {
+            DotDialerTheme(systemDark = false) {
+                EssentialOnboardingPage(
+                    initialActivationChoice = true,
+                    saveActivationChoice = { saved = it; true },
+                ) { continued = true }
+            }
+        }
+        val toggle = rule.onNodeWithText("Statistici de utilizare")
+        toggle.performScrollTo().assertIsOn().performClick()
+        toggle.assertIsOff()
+        val continueButton = rule.onNodeWithTag("plan-guide-next")
+        continueButton.assertIsDisplayed().performClick()
+        rule.waitUntil(5000) { continued }
+        assertEquals(false, saved)
     }
 
     @Test fun bothPresetsAreDurableAndReachExistingDirectoryConsumers() = runBlocking {

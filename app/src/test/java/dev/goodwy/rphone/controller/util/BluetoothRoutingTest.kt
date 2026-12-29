@@ -68,6 +68,58 @@ class BluetoothRoutingTest {
         assertFalse(gate.valid(call))
     }
 
+    @Test fun retriesObserveSpacingAndQuietWindowEvenWithRepeatedCallbacks() {
+        val gate = AudioStartGate<Any>()
+        val call = Any()
+        gate.update(call, 1, starting = true, active = false)
+        gate.select(car.id)
+        assertTrue(gate.allowRequest(0))
+        assertFalse(gate.allowRequest(399))
+        assertTrue(gate.allowRequest(400))
+        assertTrue(gate.allowRequest(800))
+        gate.update(call, 1, starting = true, active = false)
+        gate.select(car.id)
+        assertFalse(gate.allowRequest(1200))
+        assertFalse(gate.allowRequest(3799))
+        assertTrue(gate.allowRequest(3800))
+    }
+
+    @Test fun firstAnswerRestartsBudgetOnceAndManualOverrideSurvivesLateCallbacks() {
+        val call = Any()
+        val gate = AudioStartGate<Any>()
+        gate.update(call, 1, starting = true, active = false)
+        gate.select(car.id)
+        assertTrue(gate.allowRequest(100))
+        gate.update(call, 1, starting = false, active = true)
+        assertTrue(gate.allowRequest(101))
+        gate.update(call, 1, starting = false, active = true)
+        assertFalse(gate.allowRequest(102))
+        gate.cancel()
+        gate.update(call, 1, starting = false, active = true)
+        assertFalse(gate.valid(call))
+        assertFalse(gate.allowRequest(5000))
+    }
+
+    @Test fun equalLookingReplacementIsNotTheOriginalTelecomSession() {
+        data class Session(val label: String)
+        val first = Session("incoming")
+        val second = first.copy()
+        val gate = AudioStartGate<Session>()
+        gate.update(first, 1, starting = true, active = false)
+        gate.select(car.id)
+        assertTrue(gate.valid(first))
+        assertFalse(gate.valid(second))
+        gate.update(second, 1, starting = true, active = false)
+        assertFalse(gate.valid(first))
+        assertFalse(gate.valid(second))
+        assertFalse(gate.allowRequest(1000))
+        gate.update(null, 0, starting = false, active = false)
+        assertNull(gate.selected)
+        gate.update(second, 1, starting = true, active = false)
+        assertTrue(gate.valid(second))
+        assertFalse(gate.valid(first))
+    }
+
     @Test fun noTakeoverAfterRestartHoldOrSecondCall() {
         val call = Any()
         val gate = AudioStartGate<Any>()

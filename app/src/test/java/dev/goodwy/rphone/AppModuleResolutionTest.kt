@@ -16,6 +16,7 @@ import dev.goodwy.rphone.data.manager.CallStateManager
 import dev.goodwy.rphone.domain.usecase.GetCallerNameUseCase
 import dev.goodwy.rphone.modal.`interface`.ICallRepository
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
+import dev.goodwy.rphone.modal.`interface`.TelecomCallRepository
 import dev.goodwy.rphone.modal.db.RillDatabase
 import dev.goodwy.rphone.modal.repository.CachingContactsRepository
 import dev.goodwy.rphone.modal.repository.CallRepositoryImpl
@@ -53,6 +54,7 @@ class AppModuleResolutionTest {
             assertTrue(koin.get<IContactsRepository>() is CachingContactsRepository)
             assertSame(koin.get<IContactsRepository>(), koin.get<IContactsRepository>())
             assertTrue(koin.get<ICallRepository>() is CallRepositoryImpl)
+            assertSame(koin.get<ICallRepository>(), koin.get<TelecomCallRepository>())
             koin.get<GetCallerNameUseCase>()
             koin.get<CallStateManager>()
             koin.get<CallNotificationManager>()

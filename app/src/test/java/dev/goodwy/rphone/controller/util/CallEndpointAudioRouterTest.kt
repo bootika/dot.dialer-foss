@@ -81,6 +81,29 @@ class CallEndpointAudioRouterTest {
         assertEquals(8, state!!.route)
     }
 
+    @Test fun bluetoothRemovalDuringManualReturnCannotOverrideConfirmedHandset() {
+        val bluetooth = endpoint(CallEndpoint.TYPE_BLUETOOTH)
+        router.availableChanged(listOf(handset, bluetooth, speaker))
+        router.currentChanged(speaker)
+        router.muteChanged(true)
+        var failures = 0
+        assertTrue(router.setRoute(CallAudioState.ROUTE_BLUETOOTH) { failures++ })
+        assertSame(bluetooth, requested)
+        val stale = requireNotNull(receiver)
+        router.availableChanged(listOf(handset, speaker))
+        assertTrue(router.setRoute(CallAudioState.ROUTE_EARPIECE) { failures++ })
+        assertSame(handset, requested)
+        receiver!!.onResult(null)
+        assertEquals(CallAudioState.ROUTE_SPEAKER, state!!.route)
+        router.currentChanged(handset)
+        stale.onError(CallEndpointException(null, CallEndpointException.ERROR_ENDPOINT_DOES_NOT_EXIST))
+        router.legacyChanged(legacy(mask = 11, route = CallAudioState.ROUTE_BLUETOOTH))
+        assertEquals(0, failures)
+        assertEquals(CallAudioState.ROUTE_EARPIECE, state!!.route)
+        assertEquals(CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER, state!!.supportedRouteMask)
+        assertTrue(state!!.isMuted)
+    }
+
     @Test fun callbacksInEitherOrderKeepCurrentRouteMuteAndAuthoritativeEmptyList() {
         router.currentChanged(speaker)
         router.muteChanged(true)

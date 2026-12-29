@@ -100,6 +100,7 @@ class BackupCompletenessTest {
         field("O01", "diagnostics_reporting_mode", "automatic", "on_demand"),
     )
     private val outsideDataStore = mapOf(
+        "K17" to "Device-specific Bluetooth routing and priorities in noBackupFilesDir/call-audio-v1",
         "O02" to "Test-only temporary log level in noBackupFilesDir; expires24h, intentionally not cloned to another phone",
         "I01" to "platform.json / LocaleManager; Android-owned during phone transfer",
         "C07" to "Owned background bytes plus rebased default pointer",

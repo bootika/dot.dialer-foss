@@ -17,13 +17,10 @@ import androidx.compose.ui.unit.dp
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import com.ramcosta.composedestinations.navigation.DestinationsNavigator
 import dev.goodwy.rphone.R
 import dev.goodwy.rphone.controller.util.*
-import dev.goodwy.rphone.view.screen.settings.InterfaceScreen
 import dev.goodwy.rphone.view.theme.DotDialerTheme
 import java.io.File
-import java.lang.reflect.Proxy
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -35,33 +32,20 @@ import kotlin.math.abs
 
 @RunWith(AndroidJUnit4::class)
 class KeypadGlassDeviceTest {
-    private fun find(node: SemanticsNode, predicate: (SemanticsNode) -> Boolean): SemanticsNode? =
-        if (predicate(node)) node else node.children.firstNotNullOfOrNull { find(it, predicate) }
-    private fun composeView(view: View): View? = when {
-        view.javaClass.name.endsWith("AndroidComposeView") -> view
-        view is ViewGroup -> (0 until view.childCount).firstNotNullOfOrNull { composeView(view.getChildAt(it)) }
-        else -> null
-    }
-    private fun root(view: View): SemanticsNode =
-        (view.javaClass.methods.first { it.name.startsWith("getSemanticsOwner") }.invoke(view) as SemanticsOwner).rootSemanticsNode
-
     @Test fun noPreviewDiscreteSliderAndGpuChangesOnlyTintAlpha() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val context = instrumentation.targetContext
-        check(context.packageName == "dot.dialer.glassqa.test") { "Never alter user's app" }
+        check(context.packageName == "dot.dialer.glassqa.test" || (context.packageName == "dot.dialer.supportpreview" && instrumentation.context.packageName == "dev.goodwy.rphone.supportinstrumentation")) { "Never alter user's app" }
+        val existing = org.koin.core.context.GlobalContext.getOrNull()
         val prefs = PreferenceManager(context)
         runBlocking { prefs.restoreAllPreferences(mapOf(PreferenceManager.KEY_LG_DIALPAD to false,
             PreferenceManager.KEY_DIALPAD_GLASS_STRENGTH to 30, PreferenceManager.KEY_BLUR_INTENSITY to 20)) }
-        startKoin { modules(module { single { prefs } }) }
+        if (existing == null) startKoin { modules(module { single { prefs } }) }
         val dark = mutableStateOf(false); val cardScene = mutableStateOf(false)
-        val navigator = Proxy.newProxyInstance(DestinationsNavigator::class.java.classLoader,
-            arrayOf(DestinationsNavigator::class.java)) { _, method, _ ->
-            if (method.returnType == Boolean::class.javaPrimitiveType) false else null
-        } as DestinationsNavigator
         try { ActivityScenario.launch(ComponentActivity::class.java).use { scenario ->
             scenario.onActivity { activity -> activity.setContent {
                 DotDialerTheme(systemDark = dark.value) {
-                    if (!cardScene.value) InterfaceScreen(navigator) else {
+                    if (!cardScene.value) dev.goodwy.rphone.view.screen.settings.KeypadGlassSettings(prefs) else {
                         val density = LocalDensity.current
                         CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
                             Box(Modifier.fillMaxSize().padding(24.dp), androidx.compose.ui.Alignment.Center) {
@@ -143,7 +127,7 @@ class KeypadGlassDeviceTest {
             }
             runBlocking { prefs.restoreAllPreferences(mapOf(PreferenceManager.KEY_DIALPAD_GLASS_STRENGTH to 30)) }
             assertEquals(30, PreferenceManager(context).dialpadGlassStrengthPercent())
-        } } finally { stopKoin() }
+        } } finally { if (existing == null) stopKoin() }
     }
     private fun Bitmap.save(file: File) = file.outputStream().use { compress(Bitmap.CompressFormat.PNG, 100, it) }
 }

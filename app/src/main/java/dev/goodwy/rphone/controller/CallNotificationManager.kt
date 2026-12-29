@@ -58,6 +58,7 @@ class CallNotificationManager(
         audioState: CallAudioState?,
         high: Boolean = false,
         suppressIncomingAlert: Boolean = false,
+        actionToken: String = java.util.UUID.randomUUID().toString(),
     ): Notification {
         val fullscreenCalls = preferenceManager.getBoolean(
             PreferenceManager.KEY_ALWAYS_FULLSCREEN_CALLS,
@@ -127,17 +128,18 @@ class CallNotificationManager(
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val answerIntent = Intent(context, CallService::class.java).apply { action = "ANSWER_CALL" }
-        val answerPendingIntent = PendingIntent.getService(context, 1, answerIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-
-        val declineIntent = Intent(context, CallService::class.java).apply { action = "DECLINE_CALL" }
-        val declinePendingIntent = PendingIntent.getService(context, 2, declineIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-
-        val speakerIntent = Intent(context, CallService::class.java).apply { action = "TOGGLE_SPEAKER" }
-        val speakerPendingIntent = PendingIntent.getService(context, 4, speakerIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-
-        val muteIntent = Intent(context, CallService::class.java).apply { action = "TOGGLE_MUTE" }
-        val mutePendingIntent = PendingIntent.getService(context, 5, muteIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        fun callAction(requestCode: Int, command: String): PendingIntent {
+            val intent = Intent(context, CallService::class.java).apply {
+                action = command
+                data = callActionUri(actionToken, isRinging)
+            }
+            return PendingIntent.getService(context, requestCode, intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+        val answerPendingIntent = callAction(1, "ANSWER_CALL")
+        val declinePendingIntent = callAction(2, "DECLINE_CALL")
+        val speakerPendingIntent = callAction(4, "TOGGLE_SPEAKER")
+        val mutePendingIntent = callAction(5, "TOGGLE_MUTE")
 
         val isMuted = audioState?.isMuted ?: false
         val audioRoute = audioState?.route ?: CallAudioState.ROUTE_EARPIECE

@@ -1,6 +1,8 @@
 package dev.goodwy.rphone.view.screen
 
 import android.content.Intent
+import dev.goodwy.rphone.controller.targetsCall
+import dev.goodwy.rphone.controller.util.currentTelecomState
 import android.os.Bundle
 import android.telecom.Call
 import android.telecom.VideoProfile
@@ -61,9 +63,15 @@ class BiometricCallActivity : FragmentActivity() {
         setShowWhenLocked(true)
         setTurnScreenOn(true)
 
-        val action = intent?.getStringExtra("NOTIFICATION_PENDING_ACTION") ?: run { finish(); return }
+        val request = intent ?: run { finish(); return }
+        val action = request.getStringExtra("NOTIFICATION_PENDING_ACTION") ?: run { finish(); return }
         val biometricType = prefs.getString(PreferenceManager.KEY_BIOMETRICS_TYPE, "") ?: ""
         val requestedCall = callViewModel.currentCallSession.value?.call ?: run { finish(); return }
+        fun stillCurrent(): Boolean {
+            val current = callViewModel.currentCallSession.value ?: return false
+            return current.call === requestedCall && request.targetsCall(current.notificationToken, requestedCall.currentTelecomState())
+        }
+        if (!stillCurrent()) { finish(); return }
 
         // Verify we should actually gate this specific call
         val callPhoneNumber = callViewModel.currentCallSession.value?.call?.details?.handle?.schemeSpecificPart
@@ -88,13 +96,13 @@ class BiometricCallActivity : FragmentActivity() {
             DotDialerAppTheme {
                 val activity = this
                 val call = callViewModel.currentCallSession.collectAsStateWithLifecycle().value?.call
-                if (call != null) BiometricFloatingUi(
+                if (call === requestedCall && stillCurrent()) BiometricFloatingUi(
                     biometricType  = biometricType,
                     activity       = activity,
                     verifyPin = { prefs.verifyAuthentication("pin", it) },
                     verifyPassword = { prefs.verifyAuthentication("password", it) },
                     onSuccess = {
-                        if (callViewModel.currentCallSession.value?.call !== requestedCall) {
+                        if (!stillCurrent()) {
                             finish()
                             return@BiometricFloatingUi
                         }

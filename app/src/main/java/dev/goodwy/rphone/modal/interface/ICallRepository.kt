@@ -8,7 +8,8 @@ data class CallSession(
     val call: Call,
     val state: Int,
     val updateTime: Long = System.currentTimeMillis(),
-    val connectTimeMillis: Long = 0L
+    val connectTimeMillis: Long = 0L,
+    val notificationToken: String? = null,
 )
 
 interface ICallRepository {

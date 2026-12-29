@@ -29,7 +29,6 @@ import io.github.bootika.dotdialer.observability.recordConnectedUsage
 import dev.goodwy.rphone.data.manager.CallStateManager
 import dev.goodwy.rphone.modal.`interface`.CallSession
 import dev.goodwy.rphone.modal.`interface`.TelecomCallRepository
-import dev.goodwy.rphone.view.screen.BiometricCallActivity
 import io.github.bootika.dotdialer.core.call.CallPresentationPolicy
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +70,8 @@ class CallService : InCallService() {
     private val registeredCalls = Collections.newSetFromMap(IdentityHashMap<Call, Boolean>())
     private val pendingFullScreenLaunchSessionIds = mutableSetOf<String>()
     private var nextCallSessionId = 1L
+    private val actionNamespace = java.util.UUID.randomUUID()
+    private fun actionToken(sessionId: String) = "$actionNamespace/$sessionId"
     private var lastDiagnosticLifecycleSummary: String? = null
     // BroadcastReceiver for monitoring when the screen is locked or turned off
     private val screenStateReceiver = object : BroadcastReceiver() {
@@ -334,7 +335,8 @@ class CallService : InCallService() {
 
         if (priorityCall != null) {
             val connectTime = callStartTimes[priorityCall] ?: 0L
-            callRepository.updateCurrentCallSession(CallSession(priorityCall, priorityCall.currentTelecomState(), connectTimeMillis = connectTime))
+            callRepository.updateCurrentCallSession(CallSession(priorityCall, priorityCall.currentTelecomState(),
+                connectTimeMillis = connectTime, notificationToken = actionToken(callSessionIds.getValue(priorityCall))))
         } else {
             callRepository.updateCurrentCallSession(null)
             clearActiveCallSurfaces()
@@ -371,7 +373,7 @@ class CallService : InCallService() {
                 decode = { notificationManager.getContactBitmap(photoUri) },
                 current = { isActive && canPublishCallNotification(sessionId) },
                 build = { photo -> notificationManager.buildCallNotification(call, contactName, photo,
-                    callRepository.audioState.value, forcedHigh ?: isDeviceLocked(),
+                    callRepository.audioState.value, forcedHigh ?: isDeviceLocked(), actionToken = actionToken(sessionId),
                     suppressIncomingAlert = suppressIncomingAlert || callRepository.isActivityVisible.value ||
                         sessionId in pendingFullScreenLaunchSessionIds) },
                 publish = { notification -> startForeground(CallNotificationManager.NOTIFICATION_ID,
@@ -410,14 +412,6 @@ class CallService : InCallService() {
             @Suppress("DEPRECATION")
             stopForeground(true)
         }
-    }
-
-    private fun launchBiometricCallActivity(action: String) {
-        val intent = Intent(this, BiometricCallActivity::class.java).apply {
-            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
-            putExtra("NOTIFICATION_PENDING_ACTION", action)
-        }
-        startActivity(intent)
     }
 
     override fun onCallAdded(call: Call) {
@@ -459,8 +453,11 @@ class CallService : InCallService() {
         // Update call state synchronously so CallActivity sees active calls immediately
         updateCallState()
 
+        val sessionId = callSessionIds[call] ?: return
         serviceScope.launch {
-            if (isNumberBlocked(number)) {
+            val blocked = isNumberBlocked(number)
+            if (!canApplyBlockLookup(sessionId, callSessionIds[call], isIncomingRinging, call.currentTelecomState())) return@launch
+            if (blocked) {
                 handleBlockedCall(call, number)
                 return@launch
             }
@@ -469,8 +466,7 @@ class CallService : InCallService() {
                 isIncomingRinging = isIncomingRinging,
                 alwaysFullScreen = fullscreenCalls,
             ) && this@CallService.launchCallActivitySafely(outgoing = !isIncomingRinging)
-            val sessionId = callSessionIds[call]
-            if (!activityLaunchStarted && sessionId != null) {
+            if (!activityLaunchStarted) {
                 pendingFullScreenLaunchSessionIds.remove(sessionId)
             }
             val suppressIncomingAlert = activityLaunchStarted && isIncomingRinging && fullscreenCalls
@@ -483,7 +479,7 @@ class CallService : InCallService() {
                     val activityDidNotAppear = incomingCallActivityDidNotAppear(call) {
                         callRepository.isActivityVisible.value
                     }
-                    sessionId?.let(pendingFullScreenLaunchSessionIds::remove)
+                    pendingFullScreenLaunchSessionIds.remove(sessionId)
                     if (activityDidNotAppear) {
                         updateNotification(call)
                     }
@@ -548,7 +544,7 @@ class CallService : InCallService() {
             intent = intent,
             preferenceManager = preferenceManager,
             callRepository = callRepository,
-            launchBiometric = ::launchBiometricCallActivity,
+            activeToken = { callSessionIds[it]?.let(::actionToken) },
         )
         return super.onStartCommand(intent, flags, startId)
     }

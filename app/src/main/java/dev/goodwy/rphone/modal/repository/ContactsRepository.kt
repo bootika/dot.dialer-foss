@@ -8,7 +8,6 @@ import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.provider.ContactsContract
 import android.provider.ContactsContract.CommonDataKinds
@@ -24,7 +23,6 @@ import dev.goodwy.rphone.modal.db.PrivateContactDao
 import dev.goodwy.rphone.modal.`interface`.IContactsRepository
 import dev.goodwy.rphone.modal.data.RawContactInfo
 import androidx.core.net.toUri
-import androidx.core.graphics.scale
 import dev.goodwy.rphone.controller.util.CallBackgroundStore
 import dev.goodwy.rphone.controller.util.ContactDumpUtils
 import dev.goodwy.rphone.controller.util.areNumbersEqual
@@ -828,31 +826,7 @@ class ContactsRepository(
     private fun getPhotoBytes(uriString: String): ByteArray? {
         return try {
             val uri = uriString.toUri()
-            val bitmap = context.contentResolver.openInputStream(uri)?.use { inputStream ->
-                BitmapFactory.decodeStream(inputStream)
-            } ?: return null
-
-            val maxSize = 720
-            val width = bitmap.width
-            val height = bitmap.height
-
-            val finalBitmap = if (width > maxSize || height > maxSize) {
-                val scale = maxSize.toFloat() / width.coerceAtLeast(height)
-                bitmap.scale((width * scale).toInt(), (height * scale).toInt())
-            } else {
-                bitmap
-            }
-
-            val outputStream = java.io.ByteArrayOutputStream()
-            finalBitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 90, outputStream)
-            val bytes = outputStream.toByteArray()
-
-            if (finalBitmap != bitmap) {
-                finalBitmap.recycle()
-            }
-            bitmap.recycle()
-
-            bytes
+            encodeContactPhoto { context.contentResolver.openInputStream(uri) }
         } catch (e: Exception) {
             android.util.Log.w("ContactsRepository", "Unable to encode the contact photo", e)
             null

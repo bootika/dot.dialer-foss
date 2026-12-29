@@ -11,7 +11,9 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.Build
 import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.conflate
@@ -22,6 +24,29 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 
 internal data class AudioAccessory(val id: String, val label: String, val connected: Boolean, val calls: Boolean)
+
+// An empty snapshot ends the call's routing rule. Retry a failed profile query
+// before publishing, but never debounce a confirmed disconnect or permission loss.
+internal suspend fun readAudioSnapshot(
+    report: (RuntimeException) -> Unit,
+    read: () -> List<AudioAccessory>,
+): List<AudioAccessory> {
+    var retries = 0
+    while (true) {
+        try {
+            return read()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: RuntimeException) {
+            if (error is SecurityException || retries == 2) {
+                report(error)
+                return emptyList()
+            }
+            retries++
+            delay(100L * retries)
+        }
+    }
+}
 
 private val voiceServices = setOf("00001108", "0000111e", "0000184e", "0000fdf0")
 
@@ -51,18 +76,20 @@ internal fun Context.audioAccessories(known: Set<String>, editor: Boolean) = cal
     }
     val events = Channel<Unit>(Channel.CONFLATED)
     fun refresh() { events.trySend(Unit) }
-    launch { for (event in events) {
-        try {
-            val connected = profiles.entries.map { it.key to it.value.connectedDevices.toList() }
-            val voice = connected.filter { it.first != BluetoothProfile.A2DP }.flatMap { it.second }.toSet()
-            val media = connected.firstOrNull { it.first == BluetoothProfile.A2DP }?.second.orEmpty()
-            val paired = if (editor) adapter.bondedDevices.orEmpty() else emptySet()
-            trySend((voice + media + paired).mapNotNull { device ->
-                if (editor) device.describeAudio(device in voice, device in media, known)
-                else deviceKey(device.address)?.let { AudioAccessory(it, "", true, device in voice) }
-            })
-        } catch (error: RuntimeException) { reportAudioFailure(error); trySend(emptyList()) }
-    }
+    launch {
+        for (event in events) {
+            val snapshot = readAudioSnapshot(::reportAudioFailure) {
+                val connected = profiles.entries.map { it.key to it.value.connectedDevices.toList() }
+                val voice = connected.filter { it.first != BluetoothProfile.A2DP }.flatMap { it.second }.toSet()
+                val media = connected.firstOrNull { it.first == BluetoothProfile.A2DP }?.second.orEmpty()
+                val paired = if (editor) adapter.bondedDevices.orEmpty() else emptySet()
+                (voice + media + paired).mapNotNull { device ->
+                    if (editor) device.describeAudio(device in voice, device in media, known)
+                    else deviceKey(device.address)?.let { AudioAccessory(it, "", true, device in voice) }
+                }
+            }
+            trySend(snapshot)
+        }
     }
     val listener = object : BluetoothProfile.ServiceListener {
         override fun onServiceConnected(profile: Int, proxy: BluetoothProfile) {
